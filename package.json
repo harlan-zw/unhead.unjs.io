@@ -50,6 +50,7 @@
     "@iconify-json/vscode-icons": "catalog:",
     "@mdream/js": "catalog:",
     "@nuxt/content": "catalog:",
+    "@nuxt/devtools": "catalog:",
     "@nuxt/fonts": "catalog:",
     "@nuxt/scripts": "catalog:",
     "@nuxt/ui": "catalog:",

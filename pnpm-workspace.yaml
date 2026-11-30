@@ -113,6 +113,7 @@ packages:
 
 overrides:
   '@nuxtjs/robots': 7.1.0
+  '@rollup/plugin-terser>serialize-javascript': ^7.1.3
   '@takumi-rs/core': 2.15.2
   '@takumi-rs/helpers': 2.15.2
   '@takumi-rs/wasm': 2.15.2
@@ -147,9 +148,14 @@ overrides:
   # cron. nuxt-ai-ready 3 declares drizzle-orm ^1.0.0-rc.4 as an optional peer.
   drizzle-orm: 1.0.0-rc.6
   esbuild: ^0.28.1
+  launch-editor>shell-quote: ^1.11.0
+  launch-editor@<2.14.2: ^2.14.2
   lighthouse>ws: 7.5.11
+  listhen>node-forge: ^1.4.3
   maplibre-gl: ^6.4.1
   mdream: 2.0.3
+  micromark-extension-math>katex: 0.18.2
+  minimatch@10: ^11.0.9
   nuxt-ai-ready: 3.5.0
   nuxt-site-config: 5.0.4
   nuxt-skew-protection: 2.0.6
@@ -158,7 +164,7 @@ overrides:
   tar: ^7.5.21
   unhead@^3.0.0: 3.5.0
   unplugin: 3.3.0
-  vite: ^8.2.1
+  vite: ~8.2.4
   vue: 3.5.46
   vue-tsc@3.3.14>@vue/language-core: 3.3.11
 
@@ -205,6 +211,7 @@ catalog:
   '@iconify-json/vscode-icons': ^1.2.100
   '@mdream/js': 2.2.0
   '@nuxt/content': 3.17.0
+  '@nuxt/devtools': ^3.4.3
   '@nuxt/fonts': ^1.2.0
   '@nuxt/scripts': 2.0.0-beta.17
   '@nuxt/ui': ^4.13.1
