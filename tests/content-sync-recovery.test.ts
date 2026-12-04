@@ -47,6 +47,7 @@ function fixture() {
     else {
       const path = args[args.indexOf('--file') + 1]!
       writes.push(basename(path, '.sql'))
+      // eslint-disable-next-line harlanzw/no-test-file-reads -- Apply generated SQL fixtures to the local database.
       database.exec(readFileSync(path, 'utf8'))
     }
     return {

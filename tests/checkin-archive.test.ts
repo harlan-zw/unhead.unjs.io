@@ -33,6 +33,7 @@ it('keeps a complete warning baseline after removing the daily workspace', async
     expect(state).toMatchObject({ coverage: 'complete', severity: 'warn', lastRunAt: report.observedAt })
     expect(state.lastRunAt).not.toBe(previous)
     const reportName = (await readdir(archive)).find(name => name !== 'state.json' && name.endsWith('.json'))!
+    // eslint-disable-next-line harlanzw/no-test-file-reads -- Verify the generated archive report after workspace removal.
     const saved = JSON.parse(await readFile(join(archive, reportName), 'utf8'))
     expect(saved).toMatchObject({ coverage: 'complete', severity: 'warn' })
   }
