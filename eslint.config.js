@@ -25,6 +25,16 @@ export default antfu(
     },
   },
   {
+    files: [
+      'test/capo-benchmarks/scripts/analyze-results.ts',
+      'test/capo-benchmarks/scripts/serve.ts',
+    ],
+    rules: {
+      // These utilities read benchmark data and serve pages, rather than assert on source files.
+      'harlanzw/no-test-file-reads': 'off',
+    },
+  },
+  {
     rules: {
       'harlanzw/link-require-descriptive-text': 'off',
       'harlanzw/ai-deslop-passive-voice': 'off',
