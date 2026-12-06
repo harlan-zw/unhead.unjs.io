@@ -43,6 +43,10 @@ const footerColumns = computed(() =>
               <UIcon name="i-noto-sparkles" class="w-4 h-4" />
               /llms.txt
             </ULink>
+            <ULink target="_blank" rel="noopener" external href="https://skilld.dev/gh/unjs/unhead" class="flex min-h-6 items-center gap-1 hover:underline transition">
+              <UIcon name="i-carbon-bot" class="w-4 h-4" />
+              Agent Skill
+            </ULink>
           </div>
           <div class="flex items-center justify-center gap-10">
             <UButton target="_blank" variant="ghost" to="https://unjs.io/" class="flex gap-3 items-center">
@@ -95,7 +99,7 @@ const footerColumns = computed(() =>
         <div class="py-10">
           Copyright © 2025-{{ currentYear }} Harlan Wilton,
           <!-- eslint-disable-next-line harlanzw/link-lowercase -->
-          <a href="https://github.com/unjs/unhead/blob/main/LICENSE">MIT License</a>
+          <a href="https://github.com/unjs/unhead/blob/main/LICENSE">MIT License</a> · <a href="https://skilld.dev" target="_blank" rel="noopener">skilld</a>
         </div>
       </UContainer>
     </div>
