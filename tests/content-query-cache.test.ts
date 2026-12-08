@@ -60,6 +60,7 @@ function createHarness(overrides: Partial<ContentQueryCacheHandlerOptions> = {})
   const waitUntilPromises: Promise<unknown>[] = []
   const clock = { now: 1_000 }
   const options: ContentQueryCacheHandlerOptions = {
+    cacheCollections: ['docsUnhead', 'docsUnheadV2'],
     original: vi.fn(async () => [
       { path: '/docs/head' },
     ]),
@@ -213,6 +214,34 @@ describe('content query cache', () => {
     expect(original).toHaveBeenCalledTimes(2)
     expect(await response.text()).toBe('[{"path":"/docs/head"}]')
     expect(cache.put).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    'info',
+    'learn',
+    'snippets',
+    'futureCollection',
+  ])('bypasses caching for %s queries', async (collection) => {
+    const { cache, handler } = createHarness()
+    const response = await handler(createQueryEvent({ path: `/__nuxt_content/${collection}/query?v=${CHECKSUM}` }))
+
+    expect(await response.json()).toEqual([
+      { path: '/docs/head' },
+    ])
+    expect(cache.match).not.toHaveBeenCalled()
+    expect(cache.put).not.toHaveBeenCalled()
+  })
+
+  it.each(['info', 'learn', 'snippets'])('preserves unrelated errors for %s queries', async (collection) => {
+    const failure = new Error('D1_ERROR: requests queued too long')
+    const { handler, cache } = createHarness({
+      original: async () => {
+        throw failure
+      },
+    })
+
+    await expect(handler(createQueryEvent({ path: `/__nuxt_content/${collection}/query` }))).rejects.toBe(failure)
+    expect(cache.put).not.toHaveBeenCalled()
   })
 
   it('keeps serving the stale entry when refreshes fail', async () => {
@@ -480,11 +509,14 @@ describe('content query cache nitro wiring', () => {
       { route: '/__nuxt_content/docsUnhead/query', handler: ORIGINAL_QUERY_HANDLER },
       { route: '/__nuxt_content/docsUnheadV2/query', handler: ORIGINAL_QUERY_HANDLER },
       { route: '/__nuxt_content/snippets/query', handler: ORIGINAL_QUERY_HANDLER },
+      { route: '/__nuxt_content/learn/query', handler: ORIGINAL_QUERY_HANDLER },
+      { route: '/__nuxt_content/info/query', handler: ORIGINAL_QUERY_HANDLER },
+      { route: '/__nuxt_content/futureCollection/query', handler: ORIGINAL_QUERY_HANDLER },
       { route: '/__nuxt_content/docsUnhead/sql_dump.txt', handler: '/abs/dump.js' },
     ]
   }
 
-  it('wraps only the docs query routes and aliases the captured handler', async () => {
+  it('wraps all collection query routes and aliases the captured handler', async () => {
     const config: Record<string, unknown> = {
       handlers: contentHandlers(),
     }
@@ -496,11 +528,46 @@ describe('content query cache nitro wiring', () => {
     expect(handlers.find(handler => handler.route === '/__nuxt_content/docsUnheadV2/query')!.handler)
       .toBe(resolveWrapperPath())
     expect(handlers.find(handler => handler.route === '/__nuxt_content/snippets/query')!.handler)
-      .toBe(ORIGINAL_QUERY_HANDLER)
+      .toBe(resolveWrapperPath())
     expect(handlers.find(handler => handler.route === '/__nuxt_content/docsUnhead/sql_dump.txt')!.handler)
       .toBe('/abs/dump.js')
     expect((config.alias as Record<string, string>)['#unhead-content-query-original'])
       .toBe(ORIGINAL_QUERY_HANDLER)
+  })
+
+  it.each([
+    'info',
+    'learn',
+    'snippets',
+    'futureCollection',
+  ])('answers 400 through the registered %s route', async (collection) => {
+    const config = {
+      handlers: contentHandlers(),
+    }
+    await fireNitroConfigHooks(config)
+    const refusal = new Error('Invalid query: Query must be a valid SELECT statement with proper syntax')
+    const original = async () => {
+      throw refusal
+    }
+    const { handler, cache } = createHarness({ original })
+    const route = `/__nuxt_content/${collection}/query`
+    const registered = config.handlers.find(entry => entry.route === route)!
+    const dispatch = registered.handler === resolveWrapperPath()
+      ? handler
+      : original
+
+    await expect(dispatch(createQueryEvent({ path: route }))).rejects.toMatchObject({ statusCode: 400, message: refusal.message })
+    expect(cache.put).not.toHaveBeenCalled()
+  })
+
+  it('refuses to wrap collection query handlers from different modules', async () => {
+    const config = {
+      handlers: contentHandlers().map(handler => handler.route === '/__nuxt_content/info/query'
+        ? { ...handler, handler: '/abs/another-handler.js' }
+        : handler),
+    }
+
+    await expect(fireNitroConfigHooks(config)).rejects.toThrow('different modules')
   })
 
   it('fails the build when a docs query handler is missing', async () => {

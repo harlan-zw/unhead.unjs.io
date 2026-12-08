@@ -11,12 +11,12 @@ import { CONTENT_QUERY_CACHE_NAME, createCachedContentQueryHandler } from '../ut
 const contentChecksums = checksums as unknown as Record<string, string | undefined>
 
 /**
- * Nitro handler for `/__nuxt_content/docsUnhead/query` and
- * `/__nuxt_content/docsUnheadV2/query`. nuxt.config.ts captures the Nuxt
- * Content registration, points `#unhead-content-query-original` at it, and
- * swaps both routes to this module.
+ * All collection query routes use this handler for SQL rejection handling.
+ * Only the two docs collections use the cache.
+ * nuxt.config.ts captures the original Nuxt Content handler through an alias.
  */
 export default createCachedContentQueryHandler({
+  cacheCollections: ['docsUnhead', 'docsUnheadV2'],
   original: async event => originalHandler(event),
   resolveChecksum: collection => contentChecksums[collection],
   resolveDeployment: () => useRuntimeConfig().checkinDeployment || '',

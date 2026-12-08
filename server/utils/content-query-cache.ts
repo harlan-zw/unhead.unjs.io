@@ -1,4 +1,4 @@
-import type { EventHandler, H3Event } from 'h3'
+import type { H3Event } from 'h3'
 import { createWideEvent } from '@harlan-zw/nuxt-wide-events/standalone'
 import { createError, defineEventHandler, getRequestHeaders, getRequestURL } from 'h3'
 
@@ -55,6 +55,8 @@ type ContentQueryEligibility
     | { tag: 'ineligible' }
 
 export interface ContentQueryCacheHandlerOptions {
+  /** Only these collections can use the query cache. */
+  cacheCollections: readonly string[]
   /** The captured Nuxt Content query handler. Owns SQL validation and database access. */
   original: (event: H3Event) => Promise<unknown>
   /** The build-generated content checksum for a collection, from `#content/manifest`. */
@@ -67,7 +69,7 @@ export interface ContentQueryCacheHandlerOptions {
   now?: () => number
 }
 
-export function createCachedContentQueryHandler(handlerOptions: ContentQueryCacheHandlerOptions): EventHandler {
+export function createCachedContentQueryHandler(handlerOptions: ContentQueryCacheHandlerOptions) {
   const options: ContentQueryCacheHandlerOptions = {
     ...handlerOptions,
     original: event => handlerOptions.original(event).catch(rejectInvalidQuery),
@@ -80,12 +82,15 @@ export function createCachedContentQueryHandler(handlerOptions: ContentQueryCach
     if (isDevRuntime())
       return serveUncached(event, options)
 
+    const requestUrl = getRequestURL(event)
+    const collection = requestUrl.pathname.split('/')[2] || ''
+    if (!options.cacheCollections.includes(collection))
+      return serveUncached(event, options)
+
     const eligibility = await parseContentQueryEligibility(event)
     if (eligibility.tag === 'ineligible')
       return serveUncached(event, options)
 
-    const requestUrl = getRequestURL(event)
-    const collection = requestUrl.pathname.split('/')[2] || ''
     const checksum = options.resolveChecksum(collection)
     const deployment = options.resolveDeployment(event)
     if (!collection || !checksum || !deployment || eligibility.callerChecksum !== checksum)
