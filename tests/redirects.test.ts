@@ -12,6 +12,17 @@ function redirectFor(path: string) {
 
 describe('redirects middleware', () => {
   it.each([
+    ['/docs', ''],
+    ['/docs/', ''],
+    ['/docs', '?utm_source=docs&utm_medium=link'],
+    ['/docs/', '?utm_source=docs&utm_medium=link'],
+  ])('redirects the docs root %s%s directly to the overview', async (path, search) => {
+    const res = await redirectFor(`${path}${search}`)
+    expect(res.status).toBe(301)
+    expect(res.headers.get('location')).toBe(`/docs/head/guides/get-started/overview${search}`)
+  })
+
+  it.each([
     ['/api/use-head', '/docs/head/api/composables/use-head'],
     ['/api/use-seo-meta', '/docs/head/api/composables/use-seo-meta'],
     ['/api/use-head-safe', '/docs/head/api/composables/use-head-safe'],
