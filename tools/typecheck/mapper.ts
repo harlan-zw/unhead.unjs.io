@@ -1,6 +1,7 @@
-import type { ContentMapper } from '@vue/content-mapper'
+import type { ContentMapper } from '@vue/content-mapper/mapper.js'
 import { existsSync } from 'node:fs'
-import { createContentMapper, runMapperServer, toOptionDiagnostics } from '@vue/content-mapper'
+import { createContentMapper, toOptionDiagnostics } from '@vue/content-mapper/mapper.js'
+import { runMapperServer } from '@vue/content-mapper/stdio.js'
 
 const vue = createContentMapper({ name: 'Vue content mapper', toOptionDiagnostics })
 
