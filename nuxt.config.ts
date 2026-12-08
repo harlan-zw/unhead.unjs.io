@@ -104,23 +104,27 @@ export default defineNuxtConfig({
       })
       // addBuildPlugin(UnheadImportsPlugin({ sourcemap: true }))
       nuxt.hooks.hook('nitro:config', (config) => {
-        // Cache the docs content query routes inside Nitro so internal SSR
-        // dispatch and external POSTs share one cache. This runs after
-        // @nuxt/content registered its handlers, which fire their own
-        // nitro:config hook first.
+        // Wrap every collection query route for SQL rejection handling.
+        // The wrapper caches only docs queries, including internal SSR dispatch.
+        // Nuxt Content registers its handlers before this hook runs.
         const wrapperPath = resolve('./server/handlers/content-query-cache.ts')
-        const capturedHandlers: string[] = []
-        for (const collection of ['docsUnhead', 'docsUnheadV2']) {
-          const route = `/__nuxt_content/${collection}/query`
-          const registered = (config.handlers ||= []).filter(handler => handler.route === route)
+        const queryHandlers = (config.handlers ||= []).filter(handler => /^\/__nuxt_content\/[^/]+\/query$/.test(handler.route || ''))
+        const queryRoutes = new Set([
+          '/__nuxt_content/docsUnhead/query',
+          '/__nuxt_content/docsUnheadV2/query',
+          ...queryHandlers.map(handler => handler.route),
+        ])
+        for (const route of queryRoutes) {
+          const registered = queryHandlers.filter(handler => handler.route === route)
           if (registered.length !== 1)
-            throw new Error(`Expected exactly one Nitro handler registered for ${route}, found ${registered.length}. The content query cache needs a single @nuxt/content registration to wrap.`)
-          capturedHandlers.push(registered[0]!.handler)
-          registered[0]!.handler = wrapperPath
+            throw new Error(`Expected exactly one Nitro handler for ${route}. Found ${registered.length}.`)
         }
+        const capturedHandlers = queryHandlers.map(handler => handler.handler)
         const [originalHandler] = new Set(capturedHandlers)
         if (!originalHandler || capturedHandlers.some(handlerPath => handlerPath !== originalHandler))
-          throw new Error('The docs content query handlers resolve to different modules, refusing to wrap them with a single cache.')
+          throw new Error('The collection query handlers resolve to different modules. Use one Nuxt Content query handler for all collections.')
+        for (const handler of queryHandlers)
+          handler.handler = wrapperPath
         config.alias ||= {}
         config.alias['#unhead-content-query-original'] = originalHandler
       })

@@ -65,6 +65,7 @@ minimumReleaseAgeExclude:
   - '@vercel/nft@1.11.12'
   - nitropack@2.14.0
   - '@nuxt/scripts@2.0.0-beta.17'
+  - '@vue/content-mapper@4.0.0-alpha.10'
 
 trustPolicy: no-downgrade
 trustPolicyIgnoreAfter: 262800
@@ -213,7 +214,7 @@ catalog:
   '@nuxt/content': 3.17.0
   '@nuxt/devtools': ^4.3.0
   '@nuxt/fonts': ^1.2.2
-  '@nuxt/scripts': 2.0.0-beta.17
+  '@nuxt/scripts': 2.0.0-beta.18
   '@nuxt/ui': ^4.13.1
   '@nuxtjs/mdc': 0.23.4
   '@nuxtjs/seo': ^6.0.1
@@ -269,5 +270,5 @@ catalog:
 
 catalogs:
   native:
-    '@vue/content-mapper': 4.0.0-alpha.3
+    '@vue/content-mapper': 4.0.0-alpha.10
     typescript: 7.1.0-beta
