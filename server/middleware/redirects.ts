@@ -2,6 +2,7 @@ import { defineEventHandler, getRequestURL, sendRedirect } from 'h3'
 
 // Keep inbound links from older docs layouts pointed at their current pages.
 const legacyPages: Record<string, string> = {
+  '/docs': '/docs/head/guides/get-started/overview',
   '/api/use-head': '/docs/head/api/composables/use-head',
   '/api/use-seo-meta': '/docs/head/api/composables/use-seo-meta',
   '/api/use-head-safe': '/docs/head/api/composables/use-head-safe',
