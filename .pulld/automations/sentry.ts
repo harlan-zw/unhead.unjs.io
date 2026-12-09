@@ -158,6 +158,7 @@ export const tools = {
 } as const
 
 export default async function sentryCheckin(ctx: SentryAutomationContext) {
+  const fetchFn = ctx.fetch ?? globalThis.fetch
   const res = await fetchFn(
     `${SENTRY_API}/projects/${SENTRY_ORG}/${SENTRY_PROJECT}/issues/?query=is:unresolved&sort=freq&limit=5`,
     {
