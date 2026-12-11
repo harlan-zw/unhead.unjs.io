@@ -503,6 +503,27 @@ export default defineNuxtConfig({
     '/api/core/hooks': {
       redirect: { to: '/guides/hooks', statusCode: 301 },
     },
+    '/plugins/plugins/infer-seo-meta-tags': {
+      redirect: { to: '/docs/typescript/head/guides/plugins/infer-seo-meta-tags', statusCode: 301 },
+    },
+    '/usage/guides/template-params': {
+      redirect: { to: '/docs/typescript/head/guides/plugins/template-params', statusCode: 301 },
+    },
+    '/schema-org/recipes/blog': {
+      redirect: { to: '/docs/schema-org/guides/recipes/blog', statusCode: 301 },
+    },
+    '/schema-org/recipes/breadcrumbs': {
+      redirect: { to: '/docs/schema-org/guides/recipes/breadcrumbs', statusCode: 301 },
+    },
+    '/schema-org/recipes/e-commerce': {
+      redirect: { to: '/docs/schema-org/guides/recipes/e-commerce', statusCode: 301 },
+    },
+    '/schema-org/recipes/identity': {
+      redirect: { to: '/docs/schema-org/guides/recipes/identity', statusCode: 301 },
+    },
+    '/schema-org/recipes/site-search': {
+      redirect: { to: '/docs/schema-org/guides/recipes/site-search', statusCode: 301 },
+    },
   },
 
   css: [
