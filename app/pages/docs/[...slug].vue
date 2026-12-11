@@ -62,6 +62,22 @@ useSeoMeta({
   titleTemplate: isV2 ? '%s %separator v2 %separator %siteName' : '%s %separator %siteName',
 })
 
+// Match the module's server-only schema injection for the FAQ markup tutorial.
+if (import.meta.server && page.value.path.endsWith('/schema-org/guides/recipes/faq')) {
+  const script = {
+    type: 'application/ld+json' as const,
+    key: 'schema-org-graph',
+    tagDuplicateStrategy: 'replace' as const,
+    textContent: '',
+    nodes: [
+      defineWebPage({ '@type': 'WebPage' }),
+    ],
+  }
+  useHead({
+    script: [script],
+  })
+}
+
 // Keep legacy docs available to users without competing with current docs.
 // Do not combine noindex with a cross-version canonical: some v2 pages have no
 // equivalent in v3, and Google recommends choosing one signal or the other.
