@@ -8,6 +8,7 @@ const { verbose = false } = defineProps<{
 }>()
 
 const colorMode = useColorMode()
+const isMounted = useMounted()
 
 // Computed
 
@@ -21,6 +22,12 @@ const isDark = computed({
       : 'dark'
   },
 })
+
+const label = computed(() => {
+  if (!isMounted.value)
+    return 'Toggle color mode'
+  return `Switch to ${isDark.value ? 'light' : 'dark'} mode`
+})
 </script>
 
 <template>
@@ -31,7 +38,7 @@ const isDark = computed({
     v-bind="{
       ...$attrs,
     }"
-    :aria-label="`Switch to ${isDark ? 'light' : 'dark'} mode`"
+    :aria-label="label"
     @click="isDark = !isDark"
   >
     <ClientOnly>
