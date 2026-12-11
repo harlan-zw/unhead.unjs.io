@@ -71,7 +71,7 @@ export async function generateMetadata({ params }) {
 ::StreamingGrade{streams="No" headSafe="Yes"}
 ::
 
-[Nuxt 4](https://nuxt.com/blog/v4-release) does not support streaming SSR. Nuxt renders and buffers the entire response - `<head>`{lang="html"} and `<body>`{lang="html"} - before any bytes leave the server. This means head tags are always complete, but there is no streaming performance benefit.
+[Nuxt 4](https://nuxt.com/blog/v4) does not support streaming SSR. Nuxt renders and buffers the entire response - `<head>`{lang="html"} and `<body>`{lang="html"} - before any bytes leave the server. This means head tags are always complete, but there is no streaming performance benefit.
 
 Nuxt's `useAsyncData()`{lang="ts"} composable `await`{lang="ts"}s in the component setup, blocking the render. `useHead()`{lang="ts"} runs after data resolves, so the head is always populated with the correct values.
 
@@ -179,7 +179,7 @@ View Source shows the fallback title. The browser tab shows the correct one (aft
 ::StreamingGrade{streams="No" headSafe="Yes"}
 ::
 
-[Qwik](https://qwik.dev)'s [`useDocumentHead()`{lang="ts"}](https://qwik.dev/docs/API/#usedocumenthead) depends on [`routeLoader$()`{lang="ts"}](https://qwik.dev/docs/route-loader/). If the loader is async, the server waits until the head resolves. No streaming head.
+[Qwik](https://qwik.dev)'s [`useDocumentHead()`{lang="ts"}](https://qwik.dev/api/qwik-city/#usedocumenthead) depends on [`routeLoader$()`{lang="ts"}](https://qwik.dev/docs/route-loader/). If the loader is async, the server waits until the head resolves. No streaming head.
 
 ## Strategy Comparison
 
@@ -252,7 +252,7 @@ The future will eventually let browsers handle streaming head synchronization na
 
 ## The Future: Interop 2026 and `<link rel="expect">`{lang="html"}
 
-The biggest evolution in streaming SEO is [Interop 2026](https://web.dev/interop-2026/), which introduces the `<link rel="expect">`{lang="html"} attribute. This provides a native browser API to synchronize streaming content and head tags without framework-specific JavaScript "patching" hacks.
+[Interop 2026](https://web.dev/blog/interop-2026) includes the `<link rel="expect">`{lang="html"} attribute. This provides a native browser API to synchronize streaming content and head tags without framework-specific JavaScript "patching" hacks.
 
 ```html
 <!-- Native rendering hint -->

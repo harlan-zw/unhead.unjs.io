@@ -31,7 +31,7 @@ const isDark = computed({
     v-bind="{
       ...$attrs,
     }"
-    :aria-label="verbose ? undefined : `Switch to ${isDark ? 'light' : 'dark'} mode`"
+    :aria-label="`Switch to ${isDark ? 'light' : 'dark'} mode`"
     @click="isDark = !isDark"
   >
     <ClientOnly>
