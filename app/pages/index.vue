@@ -39,6 +39,7 @@ const { stop: stopSideEffectObserver } = useIntersectionObserver(sideEffectExamp
 }, { rootMargin: '200px' })
 
 definePageMeta({
+  layout: 'main',
   breadcrumb: {
     icon: 'i-heroicons-home',
     ariaLabel: 'Home',
