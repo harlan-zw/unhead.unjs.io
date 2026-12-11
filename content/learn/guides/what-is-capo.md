@@ -12,7 +12,7 @@ keywords: ["capo.js", "head tag order", "html head performance", "critical reque
 
 ## What is Capo.js?
 
-[Capo.js](https://github.com/nickvdh/capo.js) is a set of rules by [Rick Viscomi](https://rviscomi.dev/) (Chrome DevRel) defining the optimal order of HTML `<head>`{lang="html"} tags for page load performance. Named after the guitar capo - it tunes your `<head>`{lang="html"} by putting every tag in the right position.
+[Capo.js](https://github.com/rviscomi/capo.js) is a set of rules by [Rick Viscomi](https://rviscomi.dev/) (Chrome DevRel) defining the optimal order of HTML `<head>`{lang="html"} tags for page load performance. Named after the guitar capo - it tunes your `<head>`{lang="html"} by putting every tag in the right position.
 
 Browsers parse `<head>`{lang="html"} top-to-bottom. Wrong order means delayed rendering, unnecessary re-parsing, and slower LCP.
 

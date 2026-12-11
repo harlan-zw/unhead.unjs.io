@@ -167,7 +167,7 @@ Check your site's current head tag ordering with instant feedback and suggestion
 
 ## Reproduce This
 
-Benchmark test pages and Puppeteer scripts are in [`test/capo-benchmarks`](https://github.com/unjs/unhead.unjs.io/tree/main/test/capo-benchmarks). Each test page uses identical external resources - only `<head>`{lang="html"} tag order changes. Network throttling via CDP (`Network.emulateNetworkConditions`{lang="ts"}), not Lighthouse simulation.
+Benchmark test pages and Puppeteer scripts are in [`test/capo-benchmarks`](https://github.com/harlan-zw/unhead.unjs.io/tree/main/test/capo-benchmarks). Each test page uses identical external resources - only `<head>`{lang="html"} tag order changes. Network throttling via CDP (`Network.emulateNetworkConditions`{lang="ts"}), not Lighthouse simulation.
 
 CrUX data queried from BigQuery's public `chrome-ux-report` dataset, filtered by framework technology detection. All benchmark results are median values across 5 runs per configuration.
 
