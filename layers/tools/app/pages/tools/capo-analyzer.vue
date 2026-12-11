@@ -227,7 +227,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
         <ToolInputGlow>
           <div class="flex items-center gap-3 mb-4">
             <UIcon name="i-carbon-code" class="w-5 h-5 text-cyan-700 dark:text-cyan-300" />
-            <h2 class="text-sm font-medium text-muted uppercase tracking-wider">
+            <h2 class="text-sm font-medium text-default">
               Paste your &lt;head&gt; HTML
             </h2>
           </div>
@@ -243,7 +243,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
         <ToolInputGlow>
           <div class="flex items-center gap-3 mb-4">
             <UIcon name="i-carbon-earth" class="w-5 h-5 text-cyan-700 dark:text-cyan-300" />
-            <h2 class="text-sm font-medium text-muted uppercase tracking-wider">
+            <h2 class="text-sm font-medium text-default">
               Enter a URL to analyze
             </h2>
           </div>
@@ -380,7 +380,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
           <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-default">
             <div class="flex items-center gap-2">
               <UIcon name="i-carbon-list" class="w-4 h-4 text-muted" />
-              <span class="text-xs font-semibold text-muted uppercase tracking-wider">Current Order</span>
+              <span class="text-sm font-medium text-default">Current Order</span>
             </div>
             <UBadge v-if="score < 100" variant="subtle" color="warning" size="xs">
               {{ issues.length }} to fix
@@ -423,7 +423,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
           <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-cyan-500/10 bg-gradient-to-r from-cyan-500/8 to-transparent">
             <div class="flex items-center gap-2">
               <UIcon name="i-carbon-checkmark-outline" class="w-4 h-4 text-cyan-700 dark:text-cyan-300" />
-              <span class="text-xs font-semibold text-muted uppercase tracking-wider">Optimal Order</span>
+              <span class="text-sm font-medium text-default">Optimal Order</span>
             </div>
             <UBadge variant="subtle" color="success" size="xs">
               Capo.js
@@ -460,7 +460,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
         <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-default">
           <div class="flex items-center gap-2">
             <UIcon name="i-carbon-code" class="w-4 h-4 text-cyan-700 dark:text-cyan-300" />
-            <span class="text-xs font-medium text-muted uppercase tracking-wider">Optimized Code</span>
+            <span class="text-sm font-medium text-default">Optimized Code</span>
           </div>
           <ClientOnly>
             <UButton
@@ -499,7 +499,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
     <div class="max-w-4xl space-y-10 sm:space-y-16 mt-16 sm:mt-24">
       <div class="h-px bg-[var(--ui-border)]" />
 
-      <section>
+      <section v-if="!hasAnyValue">
         <ToolSectionHeader title="Why Head Tag Order Matters" icon="i-carbon-lightning" color="cyan" />
         <p class="text-muted mb-6 sm:mb-8 text-base sm:text-lg leading-relaxed">
           Browsers parse the <code class="text-sm bg-accented px-1.5 py-0.5 rounded font-mono">&lt;head&gt;</code> element top-to-bottom. Getting the order wrong can delay rendering, cause re-parsing, and hurt your Core Web Vitals.
@@ -545,7 +545,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
               </div>
               <div>
                 <strong class="text-highlighted block mb-1">Automated by Unhead</strong>
-                <span class="text-sm text-muted">Zero config — useHead() sorts tags automatically</span>
+                <span class="text-sm text-muted">Zero config: useHead() sorts tags automatically.</span>
               </div>
             </div>
           </div>

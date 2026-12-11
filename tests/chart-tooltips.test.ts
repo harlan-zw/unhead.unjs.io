@@ -66,6 +66,10 @@ async function mountChart(chart: Component) {
   app.component('ClientOnly', defineComponent({
     setup: (_, { slots }) => () => slots.default?.(),
   }))
+  app.component('UPopover', defineComponent({
+    inheritAttrs: false,
+    setup: (_, { slots }) => () => slots.default?.(),
+  }))
   app.config.errorHandler = error => errors.push(error)
   dispose = () => {
     app.unmount()

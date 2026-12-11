@@ -91,11 +91,27 @@ function tooltipTemplate(d: D) {
       />
     </template>
     <div class="my-8 rounded-xl border border-default bg-elevated p-5 not-prose">
-      <div class="flex items-baseline justify-between mb-4">
+      <div class="flex items-center justify-between gap-2 mb-4">
         <h4 class="text-sm font-semibold text-default tracking-tight">
           The Nuxt Paradox: LCP vs Head Optimization
         </h4>
-        <span class="text-xs text-dimmed">Jan 2026, mobile, CrUX</span>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-xs text-dimmed">Jan 2026, mobile, CrUX</span>
+          <UPopover :content="{ align: 'end', side: 'bottom' }">
+            <button
+              type="button"
+              aria-label="Explain this chart"
+              class="inline-flex size-11 sm:size-7 -my-2.5 sm:my-0 -mr-2.5 sm:mr-0 items-center justify-center rounded-full text-dimmed hover:text-default transition-colors cursor-pointer"
+            >
+              <span class="inline-flex size-5 items-center justify-center rounded-full border border-default bg-muted text-[11px] font-semibold leading-none">?</span>
+            </button>
+            <template #content>
+              <p class="max-w-xs p-3 text-xs leading-relaxed text-muted [&_strong]:text-default">
+                Despite automatic head ordering, Nuxt has the highest population LCP because of <strong>TTFB (989ms)</strong> and <strong>hydration cost</strong>. Shopify leads through its global edge network (534ms TTFB) and server-rendered architecture.
+              </p>
+            </template>
+          </UPopover>
+        </div>
       </div>
       <div class="flex flex-wrap gap-x-5 gap-y-1.5 mb-6 text-xs text-muted">
         <span v-for="item in legend" :key="item.label" class="flex items-center gap-1.5">
@@ -116,9 +132,6 @@ function tooltipTemplate(d: D) {
         <VisAxis type="y" :tick-format="(v: number) => `${v}ms`" :grid-line="false" :domain-line="false" />
         <VisTooltip :triggers="{ [VisGroupedBarSelectors.bar]: tooltipTemplate }" />
       </VisXYContainer>
-      <p class="text-[13px] text-muted [&_strong]:text-default mt-5 leading-relaxed bg-muted p-3 rounded-md border border-muted">
-        <strong>Wait, why is Nuxt last?</strong> Despite automatic head ordering, Nuxt's population-level LCP is highest. This is driven by <strong>TTFB</strong> (989ms) and <strong>hydration cost</strong>. Shopify wins not because of heads, but because of its global edge network (534ms TTFB) and server-rendered architecture.
-      </p>
     </div>
   </ClientOnly>
 </template>

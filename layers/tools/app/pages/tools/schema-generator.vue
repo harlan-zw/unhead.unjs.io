@@ -329,7 +329,7 @@ function handleTypeSelect(type: SchemaType) {
     <div class="max-w-4xl space-y-10 sm:space-y-16 mt-16 sm:mt-24">
       <div class="h-px bg-[var(--ui-border)] my-16" />
 
-      <section>
+      <section v-if="!hasAnyValue">
         <ToolSectionHeader title="What is Schema.org?" icon="i-carbon-data-structured" color="purple" />
         <p class="text-muted mb-6 sm:mb-8 text-base sm:text-lg leading-relaxed">
           Schema.org is a collaborative vocabulary for structured data that helps search engines understand your content. When implemented correctly, it can enable rich results in Google Search.
@@ -376,31 +376,6 @@ function handleTypeSelect(type: SchemaType) {
               <div>
                 <strong class="text-highlighted block mb-1">Type-Safe</strong>
                 <span class="text-sm text-muted">useSchemaOrg provides full TypeScript support</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section>
-        <ToolSectionHeader title="Supported Schema Types" icon="i-carbon-catalog" color="violet" />
-        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <div
-            v-for="schemaType in schemaTypes"
-            :key="schemaType.type"
-            class="group p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-violet-500/30 transition-all duration-300"
-          >
-            <div class="flex items-center gap-3">
-              <div class="p-2 rounded-lg bg-violet-500/10 group-hover:bg-violet-500/20 transition-colors">
-                <UIcon :name="schemaType.icon" class="w-4 h-4 text-violet-500" />
-              </div>
-              <div>
-                <p class="font-semibold text-sm text-highlighted">
-                  {{ schemaType.label }}
-                </p>
-                <p class="text-xs text-dimmed">
-                  {{ schemaType.description }}
-                </p>
               </div>
             </div>
           </div>

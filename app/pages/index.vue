@@ -196,9 +196,6 @@ const helloUnheadTitle = `Hello <span><span class="text-[#6F42C1] dark:text-[#82
     <section class="py-14 xl:py-24">
       <UContainer>
         <div class="text-center mb-14">
-          <p class="text-xs font-semibold tracking-widest uppercase text-primary mb-4">
-            Unhead Principles
-          </p>
           <h2 class="font-bold text-3xl md:text-4xl text-highlighted">
             Why Unhead
           </h2>
@@ -379,9 +376,6 @@ const helloUnheadTitle = `Hello <span><span class="text-[#6F42C1] dark:text-[#82
           <ProseH3 class="font-semibold mb-3">
             Optimized Head tag ordering
           </ProseH3>
-          <ProseP>
-            Unhead ships with a default head tag order that is optimized for SEO and performance.
-          </ProseP>
           <div v-if="MagicMoveTokens.length" class="prose shiki overflow-x-auto">
             <ShikiMagicMovePrecompiled
               animate
