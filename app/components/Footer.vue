@@ -80,9 +80,9 @@ const footerColumns = computed(() =>
                 {{ category.label }}
               </h2>
               <nav :aria-label="`${category.label} footer`">
-                <ul class="grid gap-4">
+                <ul class="grid gap-3">
                   <li v-for="(link, key) in category.items" :key="key">
-                    <ULink :to="link.to" class="flex items-center gap-1 hover:underline transition">
+                    <ULink :to="link.to" class="flex min-h-6 items-center gap-1 hover:underline transition">
                       <UIcon v-if="link.icon" :name="link.icon" class="w-4 h-4 text-blue-500 dark:text-blue-300" />
                       {{ link.label }}
                     </ULink>
