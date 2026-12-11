@@ -5,6 +5,7 @@ import { formatTimeAgo } from '@vueuse/core'
 import { normalizeReleaseBodyHeadings } from '~/utils/releases'
 
 definePageMeta({
+  layout: 'main',
   breadcrumb: {
     icon: 'i-heroicons-home',
     ariaLabel: 'Home',

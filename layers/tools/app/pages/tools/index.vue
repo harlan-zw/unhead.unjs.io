@@ -1,5 +1,6 @@
 <script setup lang="ts">
 definePageMeta({
+  layout: 'main',
   breadcrumb: {
     icon: 'i-heroicons-wrench-screwdriver',
     ariaLabel: 'Tools',
