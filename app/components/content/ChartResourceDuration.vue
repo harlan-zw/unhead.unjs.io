@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Waterfall timeline data — absolute start→end times (ms) for each resource
+// Waterfall timeline data: absolute start to end times (ms) for each resource
 // Shows that optimal ordering gets critical sync scripts done sooner,
 // even though deferred scripts take longer individually.
 
@@ -125,11 +125,27 @@ const criticalDelta = scenarios[1].criticalEnd - scenarios[0].criticalEnd
         { key: 'end', label: 'End (ms)' },
       ]"
     />
-    <div class="flex items-baseline justify-between mb-1">
+    <div class="flex items-center justify-between gap-2 mb-1">
       <h4 class="text-sm font-semibold text-default tracking-tight">
         Resource Loading Waterfall
       </h4>
-      <span class="text-xs text-dimmed">heavy page, slow-3g</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="text-xs text-dimmed">heavy page, slow-3g</span>
+        <UPopover :content="{ align: 'end', side: 'bottom' }">
+          <button
+            type="button"
+            aria-label="Explain this chart"
+            class="inline-flex size-11 sm:size-7 -my-2.5 sm:my-0 -mr-2.5 sm:mr-0 items-center justify-center rounded-full text-dimmed hover:text-default transition-colors cursor-pointer"
+          >
+            <span class="inline-flex size-5 items-center justify-center rounded-full border border-default bg-muted text-[11px] font-semibold leading-none">?</span>
+          </button>
+          <template #content>
+            <p class="max-w-xs p-3 text-xs leading-relaxed text-muted [&_strong]:text-default">
+              Wrong ordering lets deferred scripts take bandwidth from critical resources. Deferred scripts finish sooner, while <strong>parser-blocking scripts wait ~466ms longer</strong> and delay first paint.
+            </p>
+          </template>
+        </UPopover>
+      </div>
     </div>
 
     <!-- Legend -->
@@ -266,10 +282,5 @@ const criticalDelta = scenarios[1].criticalEnd - scenarios[0].criticalEnd
         </div>
       </div>
     </div>
-
-    <p class="text-[13px] text-muted [&_strong]:text-default mt-4 leading-relaxed bg-muted p-3 rounded-md border border-muted">
-      Wrong ordering lets deferred scripts "steal" bandwidth from critical resources. They finish faster, but
-      <strong>parser-blocking scripts are delayed by ~466ms</strong>, pushing back the first paint.
-    </p>
   </div>
 </template>

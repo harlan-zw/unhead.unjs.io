@@ -22,7 +22,6 @@ const tools = [
     description: 'Generate useSeoMeta() code with live Google SERP preview and social card previews for Twitter, Facebook, LinkedIn, and more.',
     icon: 'i-carbon-code',
     to: '/tools/meta-tag-generator',
-    color: 'emerald',
     tags: ['SEO', 'Meta Tags', 'SERP Preview'],
   },
   {
@@ -30,7 +29,6 @@ const tools = [
     description: 'Design and generate beautiful Open Graph images for social sharing. Preview how your content looks across platforms.',
     icon: 'i-carbon-image',
     to: '/tools/og-image-generator',
-    color: 'purple',
     tags: ['Social', 'Open Graph', 'Images'],
   },
   {
@@ -38,7 +36,6 @@ const tools = [
     description: 'Build structured data for articles, products, FAQs, and more. Generate JSON-LD with useSchemaOrg() code output.',
     icon: 'i-carbon-data-structured',
     to: '/tools/schema-generator',
-    color: 'blue',
     tags: ['Schema.org', 'JSON-LD', 'Rich Results'],
   },
   {
@@ -46,7 +43,6 @@ const tools = [
     description: 'Analyze your HTML head tag order for optimal page load performance. Paste HTML or fetch from a URL.',
     icon: 'i-carbon-chart-evaluation',
     to: '/tools/capo-analyzer',
-    color: 'cyan',
     tags: ['Performance', 'Head Order', 'Capo.js'],
   },
 ]
@@ -73,36 +69,14 @@ const tools = [
             v-for="tool in tools"
             :key="tool.to"
             :to="tool.to"
-            class="group relative p-6 rounded-2xl bg-default border border-default transition-all hover:shadow-lg"
-            :class="{
-              'hover:border-emerald-300 dark:hover:border-emerald-700': tool.color === 'emerald',
-              'hover:border-purple-300 dark:hover:border-purple-700': tool.color === 'purple',
-              'hover:border-blue-300 dark:hover:border-blue-700': tool.color === 'blue',
-              'hover:border-cyan-300 dark:hover:border-cyan-700': tool.color === 'cyan',
-            }"
+            class="group relative p-6 rounded-2xl bg-default border border-default transition-all hover:border-primary/40 hover:shadow-lg"
           >
             <div class="flex items-start gap-4">
-              <div
-                class="p-3 rounded-xl"
-                :class="{
-                  'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400': tool.color === 'emerald',
-                  'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400': tool.color === 'purple',
-                  'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400': tool.color === 'blue',
-                  'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-600 dark:text-cyan-400': tool.color === 'cyan',
-                }"
-              >
+              <div class="p-3 rounded-xl bg-accented text-default group-hover:bg-primary/10 group-hover:text-primary transition-colors">
                 <UIcon :name="tool.icon" class="w-6 h-6" />
               </div>
               <div class="flex-1">
-                <h2
-                  class="text-xl font-semibold mb-2 transition-colors"
-                  :class="{
-                    'group-hover:text-emerald-600 dark:group-hover:text-emerald-400': tool.color === 'emerald',
-                    'group-hover:text-purple-600 dark:group-hover:text-purple-400': tool.color === 'purple',
-                    'group-hover:text-blue-600 dark:group-hover:text-blue-400': tool.color === 'blue',
-                    'group-hover:text-cyan-600 dark:group-hover:text-cyan-400': tool.color === 'cyan',
-                  }"
-                >
+                <h2 class="text-xl font-semibold text-highlighted mb-2 transition-colors group-hover:text-primary">
                   {{ tool.title }}
                 </h2>
                 <p class="text-muted mb-3">
@@ -120,13 +94,7 @@ const tools = [
               </div>
               <UIcon
                 name="i-heroicons-arrow-right"
-                class="w-5 h-5 text-dimmed group-hover:translate-x-1 transition-all"
-                :class="{
-                  'group-hover:text-emerald-500': tool.color === 'emerald',
-                  'group-hover:text-purple-500': tool.color === 'purple',
-                  'group-hover:text-blue-500': tool.color === 'blue',
-                  'group-hover:text-cyan-500': tool.color === 'cyan',
-                }"
+                class="w-5 h-5 text-dimmed group-hover:translate-x-1 group-hover:text-primary transition-all"
               />
             </div>
           </NuxtLink>

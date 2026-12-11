@@ -221,8 +221,9 @@ const codeLang = computed(() => codeLanguage.value === 'html'
                 size="lg"
                 class="w-full"
               />
-              <template v-if="titleWarning" #help>
-                <span class="text-emerald-700 dark:text-emerald-300">{{ titleWarning }}</span>
+              <template #help>
+                <span v-if="titleWarning" class="text-emerald-700 dark:text-emerald-300">{{ titleWarning }}</span>
+                <span v-else class="text-dimmed">Keep under 60 characters and unique per page.</span>
               </template>
             </UFormField>
 
@@ -233,8 +234,9 @@ const codeLang = computed(() => codeLanguage.value === 'html'
                 :rows="3"
                 class="w-full"
               />
-              <template v-if="descriptionWarning" #help>
-                <span class="text-emerald-700 dark:text-emerald-300">{{ descriptionWarning }}</span>
+              <template #help>
+                <span v-if="descriptionWarning" class="text-emerald-700 dark:text-emerald-300">{{ descriptionWarning }}</span>
+                <span v-else class="text-dimmed">Keep under 160 characters to match search intent.</span>
               </template>
             </UFormField>
           </div>
@@ -316,7 +318,7 @@ const codeLang = computed(() => codeLanguage.value === 'html'
               <UFormField label="OG Type">
                 <USelect v-model="state.ogType" :items="ogTypes" value-key="value" class="w-full" />
               </UFormField>
-              <UFormField label="OG URL">
+              <UFormField label="OG URL" help="Canonical URL for social sharing">
                 <UInput
                   v-model="state.ogUrl"
                   :placeholder="state.canonical || 'https://...'"
@@ -714,7 +716,7 @@ const codeLang = computed(() => codeLanguage.value === 'html'
               <p class="text-xs text-dimmed">
                 Twitter/X uses Open Graph tags as fallback. Configure Twitter-specific overrides below.
               </p>
-              <UFormField label="Card Type">
+              <UFormField label="Card Type" help="Use Summary Large Image for articles">
                 <USelect v-model="state.twitterCard" :items="twitterCards" value-key="value" size="sm" class="w-full" />
               </UFormField>
               <UFormField label="Twitter Image" help="Override OG image for Twitter (different aspect ratio)">
@@ -836,153 +838,6 @@ const codeLang = computed(() => codeLanguage.value === 'html'
     <!-- Educational Content -->
     <div class="max-w-4xl space-y-10 sm:space-y-16 mt-16 sm:mt-24">
       <div class="h-px bg-[var(--ui-border)] my-16" />
-
-      <section>
-        <ToolSectionHeader title="Why Use useSeoMeta?" icon="i-carbon-flash" color="emerald" />
-        <p class="text-muted mb-6 sm:mb-8 text-base sm:text-lg leading-relaxed">
-          The useSeoMeta composable provides a type-safe, flat API for setting meta tags. Unlike manually writing meta tags, it handles all the complexity for you.
-        </p>
-        <div class="grid sm:grid-cols-2 gap-3 sm:gap-4">
-          <div class="group p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-green-500/30 hover:bg-green-500/5 transition-all duration-300">
-            <div class="flex items-start gap-3">
-              <div class="p-2 rounded-lg bg-green-500/10 group-hover:bg-green-500/20 transition-colors">
-                <UIcon name="i-carbon-checkmark-filled" class="w-4 h-4 text-green-500" />
-              </div>
-              <div>
-                <strong class="text-highlighted block mb-1">Type-safe</strong>
-                <span class="text-sm text-muted">Full TypeScript support with auto-completion</span>
-              </div>
-            </div>
-          </div>
-          <div class="group p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-green-500/30 hover:bg-green-500/5 transition-all duration-300">
-            <div class="flex items-start gap-3">
-              <div class="p-2 rounded-lg bg-green-500/10 group-hover:bg-green-500/20 transition-colors">
-                <UIcon name="i-carbon-checkmark-filled" class="w-4 h-4 text-green-500" />
-              </div>
-              <div>
-                <strong class="text-highlighted block mb-1">XSS-safe</strong>
-                <span class="text-sm text-muted">Values are properly escaped</span>
-              </div>
-            </div>
-          </div>
-          <div class="group p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-green-500/30 hover:bg-green-500/5 transition-all duration-300">
-            <div class="flex items-start gap-3">
-              <div class="p-2 rounded-lg bg-green-500/10 group-hover:bg-green-500/20 transition-colors">
-                <UIcon name="i-carbon-checkmark-filled" class="w-4 h-4 text-green-500" />
-              </div>
-              <div>
-                <strong class="text-highlighted block mb-1">SSR-ready</strong>
-                <span class="text-sm text-muted">Works seamlessly with server-side rendering</span>
-              </div>
-            </div>
-          </div>
-          <div class="group p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-green-500/30 hover:bg-green-500/5 transition-all duration-300">
-            <div class="flex items-start gap-3">
-              <div class="p-2 rounded-lg bg-green-500/10 group-hover:bg-green-500/20 transition-colors">
-                <UIcon name="i-carbon-checkmark-filled" class="w-4 h-4 text-green-500" />
-              </div>
-              <div>
-                <strong class="text-highlighted block mb-1">Flat API</strong>
-                <span class="text-sm text-muted">No nested objects - just set properties directly</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section>
-        <ToolSectionHeader title="Meta Tag Best Practices" icon="i-carbon-idea" color="green" />
-        <div class="grid md:grid-cols-2 gap-3 sm:gap-4">
-          <div class="group relative p-4 sm:p-5 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-emerald-500/30 transition-all duration-300 overflow-hidden">
-            <div class="absolute inset-0 bg-gradient-to-br from-emerald-500/5 via-transparent to-orange-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            <div class="relative">
-              <div class="flex items-center gap-2 mb-2 sm:mb-3">
-                <UIcon name="i-carbon-text-short-paragraph" class="w-4 h-4 sm:w-5 sm:h-5 text-emerald-700 dark:text-emerald-300" />
-                <h3 class="font-semibold text-sm sm:text-base text-highlighted">
-                  Title Tag
-                </h3>
-              </div>
-              <ul class="text-xs sm:text-sm text-muted space-y-1.5 sm:space-y-2">
-                <li class="flex items-center gap-2">
-                  <span class="w-1 h-1 rounded-full bg-emerald-500 shrink-0" />Keep under 60 characters
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1 h-1 rounded-full bg-emerald-500 shrink-0" />Front-load important keywords
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1 h-1 rounded-full bg-emerald-500 shrink-0" />Make each page title unique
-                </li>
-              </ul>
-            </div>
-          </div>
-          <div class="group relative p-4 sm:p-5 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-blue-500/30 transition-all duration-300 overflow-hidden">
-            <div class="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            <div class="relative">
-              <div class="flex items-center gap-2 mb-2 sm:mb-3">
-                <UIcon name="i-carbon-text-align-left" class="w-4 h-4 sm:w-5 sm:h-5 text-blue-500" />
-                <h3 class="font-semibold text-sm sm:text-base text-highlighted">
-                  Description
-                </h3>
-              </div>
-              <ul class="text-xs sm:text-sm text-muted space-y-1.5 sm:space-y-2">
-                <li class="flex items-center gap-2">
-                  <span class="w-1 h-1 rounded-full bg-blue-500 shrink-0" />Keep under 160 characters
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1 h-1 rounded-full bg-blue-500 shrink-0" />Include a call to action
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1 h-1 rounded-full bg-blue-500 shrink-0" />Match search intent
-                </li>
-              </ul>
-            </div>
-          </div>
-          <div class="group relative p-4 sm:p-5 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-purple-500/30 transition-all duration-300 overflow-hidden">
-            <div class="absolute inset-0 bg-gradient-to-br from-purple-500/5 via-transparent to-pink-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            <div class="relative">
-              <div class="flex items-center gap-2 mb-2 sm:mb-3">
-                <UIcon name="i-carbon-share" class="w-4 h-4 sm:w-5 sm:h-5 text-purple-500" />
-                <h3 class="font-semibold text-sm sm:text-base text-highlighted">
-                  Open Graph
-                </h3>
-              </div>
-              <ul class="text-xs sm:text-sm text-muted space-y-1.5 sm:space-y-2">
-                <li class="flex items-center gap-2">
-                  <span class="w-1 h-1 rounded-full bg-purple-500 shrink-0" />Use 1200x630px images
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1 h-1 rounded-full bg-purple-500 shrink-0" />Always set og:title and og:description
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1 h-1 rounded-full bg-purple-500 shrink-0" />Include og:url for canonical sharing
-                </li>
-              </ul>
-            </div>
-          </div>
-          <div class="group relative p-4 sm:p-5 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-sky-500/30 transition-all duration-300 overflow-hidden">
-            <div class="absolute inset-0 bg-gradient-to-br from-sky-500/5 via-transparent to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            <div class="relative">
-              <div class="flex items-center gap-2 mb-2 sm:mb-3">
-                <UIcon name="i-carbon-logo-x" class="w-4 h-4 sm:w-5 sm:h-5 text-sky-500" />
-                <h3 class="font-semibold text-sm sm:text-base text-highlighted">
-                  Twitter Cards
-                </h3>
-              </div>
-              <ul class="text-xs sm:text-sm text-muted space-y-1.5 sm:space-y-2">
-                <li class="flex items-center gap-2">
-                  <span class="w-1 h-1 rounded-full bg-sky-500 shrink-0" />Use summary_large_image for articles
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1 h-1 rounded-full bg-sky-500 shrink-0" />Include @handle for attribution
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1 h-1 rounded-full bg-sky-500 shrink-0" />Test with Twitter Card Validator
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <section>
         <ToolSectionHeader title="Learn More" icon="i-carbon-book" color="purple" />
