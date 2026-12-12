@@ -6,6 +6,7 @@ import { defineNuxtConfig } from 'nuxt/config'
 import { dirname, resolve } from 'pathe'
 import { parse as parseYaml } from 'yaml'
 import { externalCheckin } from './shared/checkin-external.ts'
+import { disableEntryDynamicPrefetch } from './shared/deferred-prefetch.ts'
 
 /**
  * The Agent Skill that ships inside the installed `@unhead/vue`, so the skill
@@ -96,6 +97,7 @@ export default defineNuxtConfig({
     // 'nuxt-build-cache',
     async (_, nuxt) => {
       nuxt.hooks.hook('build:manifest', (manifest) => {
+        disableEntryDynamicPrefetch(manifest)
         // These animation datasets load on visibility, including their download.
         for (const [id, chunk] of Object.entries(manifest)) {
           if (chunk.name === 'magic-move' || /(?:^|\/)magic-move(?:-mount)?\.ts$/.test(chunk.src || id))
