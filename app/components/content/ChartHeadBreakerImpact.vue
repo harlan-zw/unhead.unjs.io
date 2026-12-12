@@ -41,8 +41,8 @@ function tooltipTemplate({ data: d }: { data: typeof data[number] }) {
           <VisTooltip :triggers="{ [VisDonutSelectors.segment]: tooltipTemplate }" />
         </VisSingleContainer>
         <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span class="text-2xl font-bold text-[var(--ui-text-error)]">22%</span>
-          <span class="text-[10px] uppercase tracking-wider text-dimmed">Broken</span>
+          <span class="text-2xl font-bold text-error">22%</span>
+          <span class="text-xs text-muted">Broken</span>
         </div>
       </div>
       <div class="mt-6 text-center sm:mt-0 sm:text-left">

@@ -33,7 +33,7 @@ const rules = [
       <div>
         <h3 class="text-sm font-bold text-default mb-1 flex items-center gap-2">
           {{ rule.title }}
-          <span v-if="rule.critical" class="text-[10px] font-bold uppercase tracking-widest text-[var(--ui-text-error)] bg-muted px-1.5 py-0.5 rounded">Critical</span>
+          <span v-if="rule.critical" class="text-xs font-medium text-error bg-error/10 px-1.5 py-0.5 rounded">Critical</span>
         </h3>
         <p class="text-xs text-muted leading-relaxed">
           {{ rule.description }}

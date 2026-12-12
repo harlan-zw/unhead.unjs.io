@@ -146,9 +146,6 @@ function tooltipTemplate(d: D) {
         <VisAxis type="y" :tick-format="(v: number) => `${v}ms`" :grid-line="false" :domain-line="false" />
         <VisTooltip :triggers="{ [VisGroupedBarSelectors.bar]: tooltipTemplate }" />
       </VisXYContainer>
-      <p class="text-xs text-dimmed mt-3 leading-relaxed">
-        Heavy page on slow-3g shows the only meaningful delta. Minimal and medium pages are within noise.
-      </p>
     </div>
   </ClientOnly>
 </template>

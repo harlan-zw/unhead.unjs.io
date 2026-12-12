@@ -135,7 +135,7 @@ const codeLang = computed(() => codeLanguage.value === 'html'
     <!-- Quick Start Presets -->
     <div class="mb-12 max-w-6xl">
       <div class="flex items-center gap-4 mb-5">
-        <span class="text-sm font-medium text-muted uppercase tracking-wider">Quick Start</span>
+        <span class="text-sm font-medium text-muted">Quick start</span>
         <div class="h-px flex-1 bg-[var(--ui-border)]" />
       </div>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
@@ -146,8 +146,8 @@ const codeLang = computed(() => codeLanguage.value === 'html'
           class="group relative overflow-hidden rounded-xl border p-3 sm:p-4 text-left transition-all duration-300 cursor-pointer"
           :class="[
             activePreset === preset.id
-              ? 'border-emerald-500/60 bg-emerald-500/10 shadow-lg shadow-emerald-500/10'
-              : 'border-default bg-[var(--ui-bg-elevated)]/50 hover:border-emerald-500/40',
+              ? 'border-primary bg-primary/10 shadow-sm'
+              : 'border-default bg-[var(--ui-bg-elevated)]/50 hover:border-primary/40',
           ]"
           @click="() => { applyPreset(preset); track('preset', preset.id) }"
         >
@@ -155,14 +155,14 @@ const codeLang = computed(() => codeLanguage.value === 'html'
             <div class="flex items-center gap-2 sm:gap-3 mb-2">
               <div
                 class="p-1.5 sm:p-2 rounded-lg transition-colors"
-                :class="activePreset === preset.id ? 'bg-emerald-500/20' : 'bg-emerald-500/10 group-hover:bg-emerald-500/20'"
+                :class="activePreset === preset.id ? 'bg-primary/15 text-primary' : 'bg-accented text-muted group-hover:bg-primary/10 group-hover:text-primary'"
               >
-                <UIcon :name="preset.icon" class="size-3.5 sm:size-4 text-emerald-700 dark:text-emerald-300" />
+                <UIcon :name="preset.icon" class="size-3.5 sm:size-4" />
               </div>
             </div>
             <span
               class="text-xs sm:text-sm font-semibold transition-colors"
-              :class="activePreset === preset.id ? 'text-emerald-700 dark:text-emerald-300' : 'text-highlighted group-hover:text-emerald-700 dark:group-hover:text-emerald-300'"
+              :class="activePreset === preset.id ? 'text-primary' : 'text-highlighted group-hover:text-primary'"
             >{{ preset.label }}</span>
             <p class="text-[10px] sm:text-xs text-dimmed mt-1 line-clamp-2">
               {{ preset.description }}
@@ -201,13 +201,13 @@ const codeLang = computed(() => codeLanguage.value === 'html'
               <UIcon
                 :name="tab.icon"
                 class="w-4 h-4 transition-colors duration-300 shrink-0"
-                :class="activeFormTab === tab.value ? 'text-emerald-700 dark:text-emerald-300' : ''"
+                :class="activeFormTab === tab.value ? 'text-primary' : ''"
               />
               <span class="hidden sm:inline truncate">{{ tab.label }}</span>
               <!-- Active indicator dot -->
               <span
                 v-if="activeFormTab === tab.value"
-                class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-emerald-500"
+                class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-primary"
               />
             </button>
           </div>
@@ -222,7 +222,7 @@ const codeLang = computed(() => codeLanguage.value === 'html'
                 class="w-full"
               />
               <template #help>
-                <span v-if="titleWarning" class="text-emerald-700 dark:text-emerald-300">{{ titleWarning }}</span>
+                <span v-if="titleWarning" class="text-warning">{{ titleWarning }}</span>
                 <span v-else class="text-dimmed">Keep under 60 characters and unique per page.</span>
               </template>
             </UFormField>
@@ -235,7 +235,7 @@ const codeLang = computed(() => codeLanguage.value === 'html'
                 class="w-full"
               />
               <template #help>
-                <span v-if="descriptionWarning" class="text-emerald-700 dark:text-emerald-300">{{ descriptionWarning }}</span>
+                <span v-if="descriptionWarning" class="text-warning">{{ descriptionWarning }}</span>
                 <span v-else class="text-dimmed">Keep under 160 characters to match search intent.</span>
               </template>
             </UFormField>
@@ -330,15 +330,6 @@ const codeLang = computed(() => codeLanguage.value === 'html'
 
           <!-- Article Tab (only visible when ogType is 'article') -->
           <div v-show="activeFormTab === 'article'" class="space-y-4">
-            <div class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 mb-4">
-              <div class="flex items-start gap-2">
-                <UIcon name="i-carbon-information" class="w-4 h-4 text-emerald-700 dark:text-emerald-300 mt-0.5 shrink-0" />
-                <p class="text-xs text-muted">
-                  Article metadata helps search engines and social platforms understand your content better.
-                </p>
-              </div>
-            </div>
-
             <div class="grid grid-cols-2 gap-4">
               <UFormField label="Published Date">
                 <UInput
@@ -456,12 +447,10 @@ const codeLang = computed(() => codeLanguage.value === 'html'
       <div>
         <div class="relative group">
           <!-- Google branding header -->
-          <div class="flex items-center gap-3 mb-3 sm:mb-4">
-            <div class="p-2 rounded-lg bg-blue-500/10">
-              <UIcon name="i-carbon-search" class="w-5 h-5 text-blue-500" />
-            </div>
-            <h2 class="text-sm font-medium text-muted uppercase tracking-wider">
-              Google Preview
+          <div class="flex items-center gap-2.5 mb-3 sm:mb-4">
+            <UIcon name="i-carbon-search" class="w-4 h-4 text-muted" />
+            <h2 class="text-sm font-semibold text-default">
+              Google preview
             </h2>
           </div>
 
@@ -500,12 +489,10 @@ const codeLang = computed(() => codeLanguage.value === 'html'
     <div class="max-w-6xl mt-10">
       <div class="relative bg-elevated rounded-2xl p-4 sm:p-6 border border-default">
         <!-- Header -->
-        <div class="flex items-center gap-3 mb-4 sm:mb-6">
-          <div class="p-2 rounded-lg bg-emerald-500/10">
-            <UIcon name="i-carbon-share" class="w-5 h-5 text-emerald-700 dark:text-emerald-300" />
-          </div>
-          <h2 class="text-sm font-medium text-muted uppercase tracking-wider">
-            Social Card Preview
+        <div class="flex items-center gap-2.5 mb-4 sm:mb-6">
+          <UIcon name="i-carbon-share" class="w-4 h-4 text-muted" />
+          <h2 class="text-sm font-semibold text-default">
+            Social card preview
           </h2>
         </div>
 
@@ -787,8 +774,8 @@ const codeLang = computed(() => codeLanguage.value === 'html'
         <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-default">
           <div class="flex items-center gap-3">
             <div class="flex items-center gap-2">
-              <UIcon name="i-carbon-code" class="w-4 h-4 text-emerald-700 dark:text-emerald-300" />
-              <span class="text-xs font-medium text-muted uppercase tracking-wider">Generated Code</span>
+              <UIcon name="i-carbon-code" class="w-4 h-4 text-primary" />
+              <span class="text-sm font-medium text-default">Generated code</span>
             </div>
           </div>
           <ClientOnly>
@@ -829,7 +816,7 @@ const codeLang = computed(() => codeLanguage.value === 'html'
       </div>
 
       <div class="flex justify-end mt-4">
-        <UButton variant="ghost" color="neutral" size="sm" icon="i-carbon-reset" class="text-muted hover:text-highlighted transition-colors" @click="() => { reset(); track('reset') }">
+        <UButton variant="ghost" color="neutral" size="sm" icon="i-carbon-reset" @click="() => { reset(); track('reset') }">
           Reset All
         </UButton>
       </div>
@@ -842,18 +829,18 @@ const codeLang = computed(() => codeLanguage.value === 'html'
       <section>
         <ToolSectionHeader title="Learn More" icon="i-carbon-book" color="purple" />
         <div class="flex flex-wrap gap-2 sm:gap-3">
-          <NuxtLink to="/docs/typescript/head/guides/get-started/installation" aria-label="Installation Guide" class="group">
-            <UButton variant="soft" color="primary" trailing-icon="i-carbon-arrow-right" size="sm" class="group-hover:shadow-lg group-hover:shadow-primary/20 transition-all">
+          <NuxtLink to="/docs/typescript/head/guides/get-started/installation" aria-label="Installation Guide">
+            <UButton variant="soft" color="primary" trailing-icon="i-carbon-arrow-right" size="sm">
               Installation Guide
             </UButton>
           </NuxtLink>
-          <NuxtLink to="/docs/typescript/head/api/composables/use-seo-meta" aria-label="useSeoMeta API" class="group">
-            <UButton variant="soft" color="neutral" trailing-icon="i-carbon-arrow-right" size="sm" class="group-hover:shadow-lg transition-all">
+          <NuxtLink to="/docs/typescript/head/api/composables/use-seo-meta" aria-label="useSeoMeta API">
+            <UButton variant="soft" color="neutral" trailing-icon="i-carbon-arrow-right" size="sm">
               useSeoMeta API
             </UButton>
           </NuxtLink>
-          <NuxtLink to="/docs/typescript/head/api/composables/use-head" aria-label="useHead API" class="group">
-            <UButton variant="soft" color="neutral" trailing-icon="i-carbon-arrow-right" size="sm" class="group-hover:shadow-lg transition-all">
+          <NuxtLink to="/docs/typescript/head/api/composables/use-head" aria-label="useHead API">
+            <UButton variant="soft" color="neutral" trailing-icon="i-carbon-arrow-right" size="sm">
               useHead API
             </UButton>
           </NuxtLink>

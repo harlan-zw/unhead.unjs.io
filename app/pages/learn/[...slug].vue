@@ -22,12 +22,10 @@ const categoryConfig = {
   research: {
     label: 'Research',
     icon: 'i-ph-flask-duotone',
-    iconColor: 'text-violet-600 dark:text-violet-400',
   },
   guides: {
     label: 'Guide',
     icon: 'i-ph-book-open-duotone',
-    iconColor: 'text-cyan-600 dark:text-cyan-400',
   },
 }
 
@@ -120,8 +118,8 @@ const { data: lastCommit } = await useAsyncData(`learn-commit-${route.path}`, ()
       >
         <template #headline>
           <div class="flex items-center gap-2.5">
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
-              <UIcon :name="category.icon" class="size-3.5" :class="category.iconColor" />
+            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+              <UIcon :name="category.icon" class="size-3.5 text-primary" />
               {{ category.label }}
             </span>
             <span v-if="page.readTime" class="text-xs text-dimmed">

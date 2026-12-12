@@ -126,9 +126,6 @@ function tooltipTemplate(d: D) {
         <VisAxis type="y" :tick-format="(v: number) => `${(v / 1000).toFixed(1)}s`" :grid-line="false" :domain-line="false" />
         <VisTooltip :triggers="{ [VisScatterSelectors.point]: tooltipTemplate }" />
       </VisXYContainer>
-      <p class="text-xs text-dimmed mt-3 leading-relaxed">
-        All three frameworks essentially flat. No framework-level optimization has moved the needle at population scale.
-      </p>
     </div>
   </ClientOnly>
 </template>

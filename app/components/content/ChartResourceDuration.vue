@@ -170,14 +170,14 @@ const criticalDelta = scenarios[1].criticalEnd - scenarios[0].criticalEnd
         :key="scenario.label"
       >
         <div class="flex items-center gap-2 mb-2.5">
-          <span class="text-xs font-medium text-muted uppercase tracking-wider">
+          <span class="text-xs font-semibold text-default">
             {{ scenario.label }}
           </span>
           <span
             v-if="scenario === scenarios[0]"
-            class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+            class="text-xs font-medium px-1.5 py-0.5 rounded bg-success/10 text-success"
           >
-            FASTER
+            Faster
           </span>
         </div>
 
@@ -241,7 +241,7 @@ const criticalDelta = scenarios[1].criticalEnd - scenarios[0].criticalEnd
           >
             <div
               class="absolute -top-5 -translate-x-1/2 text-[10px] font-semibold tabular-nums whitespace-nowrap"
-              :class="scenario === scenarios[0] ? 'text-emerald-600 dark:text-emerald-400' : 'text-[var(--ui-text-error)]'"
+              :class="scenario === scenarios[0] ? 'text-success' : 'text-error'"
             >
               {{ scenario.criticalEnd }}ms
             </div>

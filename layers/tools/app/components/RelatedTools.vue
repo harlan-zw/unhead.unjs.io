@@ -8,15 +8,13 @@ const tools = [
     description: 'Generate useSeoMeta() code with live SERP and social card preview.',
     icon: 'i-carbon-code',
     to: '/tools/meta-tag-generator',
-    color: 'emerald',
   },
   {
     id: 'og-image-generator',
     title: 'OG Image Generator',
-    description: 'Design and generate beautiful Open Graph images for your website.',
+    description: 'Design and generate Open Graph images for your website.',
     icon: 'i-carbon-image',
     to: '/tools/og-image-generator',
-    color: 'purple',
   },
   {
     id: 'schema-generator',
@@ -24,7 +22,6 @@ const tools = [
     description: 'Build structured data for articles, products, and more.',
     icon: 'i-carbon-data-structured',
     to: '/tools/schema-generator',
-    color: 'blue',
   },
   {
     id: 'capo-analyzer',
@@ -32,27 +29,19 @@ const tools = [
     description: 'Analyze your HTML head tag order for optimal page load performance.',
     icon: 'i-carbon-chart-evaluation',
     to: '/tools/capo-analyzer',
-    color: 'cyan',
   },
 ]
 
 const filteredTools = computed(() => {
   return tools.filter(t => t.to !== route.path)
 })
-
-const colorMap: Record<string, string> = {
-  emerald: 'hover:border-emerald-500/40 text-emerald-500',
-  purple: 'hover:border-purple-500/40 text-purple-500',
-  blue: 'hover:border-blue-500/40 text-blue-500',
-  cyan: 'hover:border-cyan-500/40 text-cyan-500',
-}
 </script>
 
 <template>
   <div class="mt-24 sm:mt-32">
     <div class="flex items-center gap-4 mb-8">
-      <h2 class="text-sm font-bold text-muted uppercase tracking-widest whitespace-nowrap">
-        Discover More Tools
+      <h2 class="text-sm font-semibold text-muted whitespace-nowrap">
+        More tools
       </h2>
       <div class="h-px flex-1 bg-[var(--ui-border)]" />
     </div>
@@ -62,15 +51,14 @@ const colorMap: Record<string, string> = {
         v-for="tool in filteredTools"
         :key="tool.id"
         :to="tool.to"
-        class="group p-5 rounded-2xl border border-default bg-default transition-all duration-200 hover:shadow-md"
-        :class="colorMap[tool.color]"
+        class="group p-5 rounded-2xl border border-default bg-default transition-all duration-200 hover:border-primary/40 hover:shadow-md"
       >
         <div class="flex items-start gap-4">
-          <div class="p-3 rounded-xl bg-accented">
+          <div class="p-3 rounded-xl bg-accented text-default group-hover:bg-primary/10 group-hover:text-primary transition-colors">
             <UIcon :name="tool.icon" class="w-6 h-6" />
           </div>
           <div>
-            <h3 class="font-bold text-highlighted group-hover:text-inherit transition-colors mb-1">
+            <h3 class="font-bold text-highlighted group-hover:text-primary transition-colors mb-1">
               {{ tool.title }}
             </h3>
             <p class="text-sm text-muted leading-relaxed">

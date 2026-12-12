@@ -67,9 +67,9 @@ const frameworks: Framework[] = [
 ]
 
 const headSafeStyle = {
-  'Yes': { text: 'text-[var(--ui-text-success)]', bg: 'bg-emerald-500/10', icon: 'i-ph-check-circle-fill' },
-  'With config': { text: 'text-[var(--ui-text-warning)]', bg: 'bg-amber-500/10', icon: 'i-ph-gear-fill' },
-  'With discipline': { text: 'text-[var(--ui-text-warning)]', bg: 'bg-amber-500/10', icon: 'i-ph-warning-circle-fill' },
+  'Yes': { text: 'text-success', bg: 'bg-success/10', icon: 'i-ph-check-circle-fill' },
+  'With config': { text: 'text-warning', bg: 'bg-warning/10', icon: 'i-ph-gear-fill' },
+  'With discipline': { text: 'text-warning', bg: 'bg-warning/10', icon: 'i-ph-warning-circle-fill' },
 } as const
 
 const streamsStyle = {
@@ -181,11 +181,9 @@ const streamsStyle = {
 <style scoped>
 .sc-th {
   padding: 12px 12px;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ui-text-dimmed);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-text-muted);
   white-space: nowrap;
   background: color-mix(in srgb, var(--ui-bg-muted) 50%, transparent);
 }

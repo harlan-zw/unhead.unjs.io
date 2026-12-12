@@ -1,9 +1,7 @@
 <script setup lang="ts">
 const toolCategories = [
   {
-    label: 'SEO Tools',
-    description: 'Generate & validate',
-    color: 'emerald' as const,
+    label: 'SEO tools',
     tools: [
       {
         label: 'Meta Tag Generator',
@@ -32,15 +30,6 @@ const toolCategories = [
     ],
   },
 ]
-
-const colorClasses = {
-  emerald: {
-    dot: 'bg-emerald-500',
-    iconBg: 'bg-emerald-500/10 dark:bg-emerald-500/15',
-    icon: 'text-emerald-600 dark:text-emerald-400',
-    hover: 'hover:bg-emerald-500/5 dark:hover:bg-emerald-500/10',
-  },
-}
 </script>
 
 <template>
@@ -51,19 +40,10 @@ const colorClasses = {
       class="category-column relative"
       :style="{ '--stagger': catIdx }"
     >
-      <div class="px-4 pt-4 pb-2">
-        <div class="flex items-center gap-2 mb-0.5">
-          <span
-            class="w-1.5 h-1.5 rounded-full"
-            :class="colorClasses[category.color].dot"
-          />
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">
-            {{ category.label }}
-          </span>
-        </div>
-        <p class="text-[10px] text-dimmed pl-3.5">
-          {{ category.description }}
-        </p>
+      <div class="px-4 pt-4 pb-1.5">
+        <span class="text-xs font-semibold text-muted">
+          {{ category.label }}
+        </span>
       </div>
 
       <div class="px-2 pb-3 space-y-0.5">
@@ -71,18 +51,13 @@ const colorClasses = {
           v-for="(tool, toolIdx) in category.tools"
           :key="tool.to"
           :to="tool.to"
-          class="tool-item group flex items-center gap-3 px-2 py-2.5 rounded-lg transition-all duration-200"
-          :class="colorClasses[category.color].hover"
+          class="tool-item group flex items-center gap-3 px-2 py-2.5 rounded-lg transition-all duration-200 hover:bg-accented"
           :style="{ '--tool-delay': toolIdx }"
         >
-          <div
-            class="shrink-0 w-9 h-9 rounded-lg flex items-center justify-center transition-transform duration-200 group-hover:scale-110"
-            :class="colorClasses[category.color].iconBg"
-          >
+          <div class="shrink-0 w-9 h-9 rounded-lg flex items-center justify-center bg-accented group-hover:bg-primary/10 transition-colors duration-200">
             <UIcon
               :name="tool.icon"
-              class="w-4.5 h-4.5 transition-colors"
-              :class="colorClasses[category.color].icon"
+              class="w-4.5 h-4.5 text-muted group-hover:text-primary transition-colors"
             />
           </div>
 
