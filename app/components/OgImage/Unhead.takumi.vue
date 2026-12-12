@@ -7,6 +7,7 @@ const props = defineProps<{
   title?: string
   description?: string
   frameworkIcon?: string
+  artwork?: string
 }>()
 
 // Tool and learn titles run past 40 characters. At 78px a long title pushes
@@ -22,7 +23,11 @@ const titleFontSize = computed(() => {
 </script>
 
 <template>
+  <div v-if="artwork" class="w-full h-full flex bg-zinc-900">
+    <img :src="artwork" alt="" class="w-full h-full object-contain">
+  </div>
   <div
+    v-else
     class="w-full h-full flex flex-col justify-between relative p-[60px] bg-zinc-900 text-zinc-50"
   >
     <svg

@@ -39,18 +39,18 @@ useSeoMeta({
   description: () => page.value?.description,
   ogTitle: () => page.value?.title,
   ogDescription: () => page.value?.description,
-  ogImage: () => page.value?.image,
   twitterTitle: () => page.value?.title,
   twitterDescription: () => page.value?.description,
-  twitterImage: () => page.value?.image,
 })
 
-if (!page.value.image) {
-  defineOgImage('Unhead', {
-    title: page.value.title,
-    description: page.value.description,
-  })
-}
+defineOgImage('Unhead', {
+  title: page.value.title,
+  description: page.value.description,
+  artwork: page.value.image,
+}, {
+  width: 1200,
+  height: 600,
+})
 
 const articlePublishedTime = toISODateTime(page.value.publishedAt)
 const articleModifiedTime = toISODateTime(page.value.updatedAt)
