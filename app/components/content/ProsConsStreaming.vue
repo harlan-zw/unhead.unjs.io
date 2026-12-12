@@ -36,7 +36,7 @@ const strategies = [
     <div class="grid grid-cols-1 divide-y divide-[var(--ui-border-muted)] md:grid-cols-4 md:divide-x md:divide-y-0">
       <div v-for="strategy in strategies" :key="strategy.name" class="p-5 flex flex-col">
         <div class="mb-4">
-          <div class="inline-flex items-center gap-2 rounded-lg bg-muted px-2.5 py-1 text-xs font-bold text-[var(--ui-text-accented)] uppercase tracking-wider">
+          <div class="inline-flex items-center gap-2 rounded-lg bg-muted px-2.5 py-1 text-xs font-semibold text-default">
             <UIcon :name="strategy.icon" class="size-4" />
             {{ strategy.name }}
           </div>
@@ -47,7 +47,7 @@ const strategies = [
 
         <div class="space-y-4 mt-auto">
           <div>
-            <div class="text-[10px] font-bold uppercase text-[var(--ui-text-success)] mb-1.5 opacity-80">
+            <div class="text-xs font-semibold text-success mb-1.5">
               Pros
             </div>
             <ul class="space-y-1">
@@ -59,7 +59,7 @@ const strategies = [
             </ul>
           </div>
           <div>
-            <div class="text-[10px] font-bold uppercase text-[var(--ui-text-error)] mb-1.5 opacity-80">
+            <div class="text-xs font-semibold text-error mb-1.5">
               Cons
             </div>
             <ul class="space-y-1">

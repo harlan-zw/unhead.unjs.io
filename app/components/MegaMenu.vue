@@ -32,11 +32,10 @@ const { categories, footer, cols = 1 } = defineProps<{
       :class="[catIdx < categories.length - 1 && cols > 1 ? 'border-r border-default' : '']"
     >
       <div class="px-4 pt-4 pb-1.5">
-        <span class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
-          <span class="w-1 h-1 rounded-full bg-[var(--ui-color-primary-400)]" />
+        <span class="text-xs font-semibold text-muted">
           {{ category.label }}
         </span>
-        <p v-if="category.description" class="text-[10px] text-dimmed mt-0.5">
+        <p v-if="category.description" class="text-[11px] text-dimmed mt-0.5">
           {{ category.description }}
         </p>
       </div>
@@ -48,8 +47,8 @@ const { categories, footer, cols = 1 } = defineProps<{
           :to="item.to"
           class="group flex items-center gap-2.5 px-2 py-1.5 rounded-lg transition-all duration-150 hover:bg-accented"
         >
-          <div class="shrink-0 w-6 h-6 rounded-md flex items-center justify-center bg-[var(--ui-bg-accented)]/60 group-hover:bg-[var(--ui-color-primary-500)]/10 transition-colors duration-150">
-            <UIcon :name="item.icon" class="w-3.5 h-3.5 text-dimmed group-hover:text-[var(--ui-color-primary-500)] transition-colors duration-150" />
+          <div class="shrink-0 w-6 h-6 rounded-md flex items-center justify-center bg-[var(--ui-bg-accented)]/60 group-hover:bg-primary/10 transition-colors duration-150">
+            <UIcon :name="item.icon" class="w-3.5 h-3.5 text-dimmed group-hover:text-primary transition-colors duration-150" />
           </div>
           <div class="flex flex-col min-w-0">
             <span class="text-sm text-default group-hover:text-highlighted transition-colors duration-150 whitespace-nowrap">

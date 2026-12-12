@@ -31,29 +31,15 @@ const { data: analytics, refresh, status } = useFetch('/api/admin/tool-analytics
   server: false,
 })
 
-const toolMetadata: Record<string, { name: string, icon: string, color: string }> = {
-  'meta-tag-generator': { name: 'Meta Tag Generator', icon: 'i-carbon-tag', color: 'amber' },
-  'schema-generator': { name: 'Schema.org Generator', icon: 'i-carbon-data-structured', color: 'purple' },
-  'og-image-generator': { name: 'OG Image Generator', icon: 'i-carbon-image', color: 'blue' },
-  'capo-analyzer': { name: 'Capo Analyzer', icon: 'i-carbon-meter', color: 'emerald' },
-}
-
-const colorClasses: Record<string, { soft: string, text: string, solid: string }> = {
-  amber: { soft: 'bg-amber-500/10', text: 'text-amber-500', solid: 'bg-amber-500' },
-  blue: { soft: 'bg-blue-500/10', text: 'text-blue-500', solid: 'bg-blue-500' },
-  emerald: { soft: 'bg-emerald-500/10', text: 'text-emerald-500', solid: 'bg-emerald-500' },
-  neutral: { soft: 'bg-neutral-500/10', text: 'text-neutral-500', solid: 'bg-neutral-500' },
-  purple: { soft: 'bg-purple-500/10', text: 'text-purple-500', solid: 'bg-purple-500' },
-  red: { soft: 'bg-red-500/10', text: 'text-red-500', solid: 'bg-red-500' },
-  violet: { soft: 'bg-violet-500/10', text: 'text-violet-500', solid: 'bg-violet-500' },
-}
-
-function getColorClasses(color: string) {
-  return colorClasses[color] || colorClasses.neutral
+const toolMetadata: Record<string, { name: string, icon: string }> = {
+  'meta-tag-generator': { name: 'Meta Tag Generator', icon: 'i-carbon-tag' },
+  'schema-generator': { name: 'Schema.org Generator', icon: 'i-carbon-data-structured' },
+  'og-image-generator': { name: 'OG Image Generator', icon: 'i-carbon-image' },
+  'capo-analyzer': { name: 'Capo Analyzer', icon: 'i-carbon-meter' },
 }
 
 function getToolMeta(id: string) {
-  return toolMetadata[id] || { name: id, icon: 'i-carbon-tool-box', color: 'neutral' }
+  return toolMetadata[id] || { name: id, icon: 'i-carbon-tool-box' }
 }
 
 // Computed for progress bars
@@ -109,8 +95,8 @@ const lookupColumns: TableColumn<ToolLookup>[] = [
     cell: ({ row }) => {
       const meta = getToolMeta(row.original.tool)
       return h('div', { class: 'flex items-center gap-2.5' }, [
-        h('div', { class: `w-8 h-8 rounded-lg ${getColorClasses(meta.color).soft} flex items-center justify-center` }, [
-          h('span', { class: `${meta.icon} w-4 h-4 ${getColorClasses(meta.color).text}` }),
+        h('div', { class: 'w-8 h-8 rounded-lg bg-muted flex items-center justify-center' }, [
+          h('span', { class: `${meta.icon} w-4 h-4 text-muted` }),
         ]),
         h('span', { class: 'font-medium text-highlighted' }, meta.name),
       ])
@@ -184,27 +170,25 @@ const statCards = computed(() => [
     label: 'Total Events',
     value: analytics.value?.totalEvents ?? 0,
     icon: 'i-carbon-activity',
-    color: 'blue',
+    alert: false,
   },
   {
     label: 'Unique Sessions',
     value: analytics.value?.uniqueSessions ?? 0,
     icon: 'i-carbon-user-multiple',
-    color: 'violet',
+    alert: false,
   },
   {
     label: 'Active Tools',
     value: analytics.value?.topTools?.length ?? 0,
     icon: 'i-carbon-tool-box',
-    color: 'emerald',
+    alert: false,
   },
   {
     label: 'Error Rate',
     value: analytics.value?.errorRate ?? 0,
     icon: 'i-carbon-warning-alt',
-    color: (analytics.value?.errorRate ?? 0) > 5
-      ? 'red'
-      : 'emerald',
+    alert: (analytics.value?.errorRate ?? 0) > 5,
     isPercent: true,
   },
 ])
@@ -223,20 +207,12 @@ const statCards = computed(() => [
           >
             <UIcon name="i-carbon-arrow-left" class="w-4 h-4" />
           </NuxtLink>
-          <div>
-            <h1 class="text-base font-semibold text-highlighted">
-              Admin Dashboard
-            </h1>
-            <p class="text-xs text-dimmed">
-              Analytics & Tool Usage
-            </p>
-          </div>
+          <h1 class="text-base font-semibold text-highlighted">
+            Admin Dashboard
+          </h1>
         </div>
         <div v-if="loggedIn" class="flex items-center gap-4">
-          <div class="flex items-center gap-2">
-            <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span class="text-sm text-muted">{{ user?.email }}</span>
-          </div>
+          <span class="text-sm text-muted">{{ user?.email }}</span>
           <UButton variant="ghost" size="sm" color="neutral" @click="clear">
             Sign out
           </UButton>
@@ -262,8 +238,8 @@ const statCards = computed(() => [
       </div>
 
       <div v-else-if="!isAdmin" class="flex flex-col items-center justify-center py-24">
-        <div class="w-20 h-20 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-6">
-          <UIcon name="i-carbon-warning" class="w-8 h-8 text-amber-500" />
+        <div class="w-20 h-20 rounded-2xl bg-warning/10 border border-warning/20 flex items-center justify-center mb-6">
+          <UIcon name="i-carbon-warning" class="w-8 h-8 text-warning" />
         </div>
         <h2 class="text-xl font-semibold text-highlighted mb-2">
           Access Denied
@@ -282,14 +258,9 @@ const statCards = computed(() => [
         <!-- Section: Analytics Overview -->
         <section>
           <div class="flex items-center justify-between mb-6">
-            <div>
-              <h2 class="text-lg font-semibold text-highlighted">
-                Analytics Overview
-              </h2>
-              <p class="text-sm text-dimmed">
-                Real-time tool usage metrics
-              </p>
-            </div>
+            <h2 class="text-lg font-semibold text-highlighted">
+              Analytics Overview
+            </h2>
             <div class="flex items-center gap-2">
               <USelect
                 v-model="timeRange"
@@ -319,16 +290,16 @@ const statCards = computed(() => [
               <div class="flex items-start justify-between mb-3">
                 <div
                   class="w-10 h-10 rounded-lg flex items-center justify-center"
-                  :class="getColorClasses(stat.color).soft"
+                  :class="stat.alert ? 'bg-error/10 text-error' : 'bg-muted text-muted'"
                 >
-                  <UIcon :name="stat.icon" class="w-5 h-5" :class="getColorClasses(stat.color).text" />
+                  <UIcon :name="stat.icon" class="w-5 h-5" />
                 </div>
                 <div v-if="status === 'pending'" class="w-12 h-4 rounded bg-default animate-pulse" />
               </div>
               <p class="text-sm text-muted mb-1">
                 {{ stat.label }}
               </p>
-              <p class="text-2xl font-bold font-mono tabular-nums text-highlighted">
+              <p class="text-2xl font-bold font-mono tabular-nums" :class="stat.alert ? 'text-error' : 'text-highlighted'">
                 <template v-if="status !== 'pending'">
                   {{ stat.isPercent ? `${stat.value.toFixed(1)}%` : stat.value.toLocaleString() }}
                 </template>
@@ -340,21 +311,17 @@ const statCards = computed(() => [
           <!-- Tool Usage with Progress Bars -->
           <div class="grid lg:grid-cols-2 gap-6">
             <div class="p-6 rounded-xl bg-elevated border border-default">
-              <h3 class="text-sm font-medium text-muted uppercase tracking-wider mb-5">
-                Tool Usage
+              <h3 class="text-sm font-semibold text-default mb-5">
+                Tool usage
               </h3>
               <div v-if="analytics?.topTools?.length" class="space-y-4">
                 <div v-for="tool in analytics.topTools" :key="tool.tool">
                   <div class="flex items-center justify-between mb-2">
                     <div class="flex items-center gap-2.5">
-                      <div
-                        class="w-7 h-7 rounded-md flex items-center justify-center"
-                        :class="getColorClasses(getToolMeta(tool.tool).color).soft"
-                      >
+                      <div class="w-7 h-7 rounded-md bg-muted text-muted flex items-center justify-center">
                         <UIcon
                           :name="getToolMeta(tool.tool).icon"
                           class="w-3.5 h-3.5"
-                          :class="getColorClasses(getToolMeta(tool.tool).color).text"
                         />
                       </div>
                       <span class="text-sm font-medium text-highlighted">
@@ -367,8 +334,7 @@ const statCards = computed(() => [
                   </div>
                   <div class="h-1.5 rounded-full bg-default overflow-hidden">
                     <div
-                      class="h-full rounded-full transition-all duration-500"
-                      :class="getColorClasses(getToolMeta(tool.tool).color).solid"
+                      class="h-full rounded-full bg-primary transition-all duration-500"
                       :style="{ width: `${(tool.count / maxToolCount) * 100}%` }"
                     />
                   </div>
@@ -389,8 +355,8 @@ const statCards = computed(() => [
             </div>
 
             <div class="p-6 rounded-xl bg-elevated border border-default">
-              <h3 class="text-sm font-medium text-muted uppercase tracking-wider mb-5">
-                Action Breakdown
+              <h3 class="text-sm font-semibold text-default mb-5">
+                Action breakdown
               </h3>
               <div v-if="analytics?.topActions?.length" class="space-y-3">
                 <div
@@ -425,14 +391,9 @@ const statCards = computed(() => [
         <!-- Section: Tool Lookups -->
         <section>
           <div class="flex items-center justify-between mb-6">
-            <div>
-              <h2 class="text-lg font-semibold text-highlighted">
-                Recent Lookups
-              </h2>
-              <p class="text-sm text-dimmed">
-                Tool interactions from D1 database
-              </p>
-            </div>
+            <h2 class="text-lg font-semibold text-highlighted">
+              Recent Lookups
+            </h2>
             <div class="text-sm font-mono text-dimmed">
               {{ lookupData?.total ?? 0 }} total
             </div>
@@ -446,7 +407,7 @@ const statCards = computed(() => [
               class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all"
               :class="[
                 activeLookupTab === tool.value
-                  ? 'bg-primary text-white shadow-lg shadow-[var(--ui-primary)]/25'
+                  ? 'bg-primary text-inverted shadow-sm'
                   : 'bg-elevated text-muted hover:text-highlighted border border-default hover:border-accented',
               ]"
               @click="activeLookupTab = tool.value"
@@ -456,7 +417,7 @@ const statCards = computed(() => [
               <span
                 v-if="lookupData?.stats"
                 class="ml-0.5 px-2 py-0.5 rounded-md text-xs font-mono"
-                :class="activeLookupTab === tool.value ? 'bg-white/20' : 'bg-default'"
+                :class="activeLookupTab === tool.value ? 'bg-black/15 dark:bg-black/20' : 'bg-default'"
               >
                 {{ tool.value === 'all' ? lookupData.total : (lookupData.stats[tool.value] || 0) }}
               </span>
@@ -487,11 +448,8 @@ const statCards = computed(() => [
                 <div class="w-12 h-12 rounded-xl bg-default flex items-center justify-center mb-4">
                   <UIcon name="i-carbon-data-table" class="w-5 h-5 text-dimmed" />
                 </div>
-                <p class="text-sm font-medium text-highlighted mb-1">
+                <p class="text-sm font-medium text-highlighted">
                   No lookups found
-                </p>
-                <p class="text-xs text-dimmed">
-                  Tool lookup data will appear here
                 </p>
               </div>
             </div>

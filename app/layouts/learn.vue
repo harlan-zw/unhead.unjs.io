@@ -37,7 +37,7 @@ const categories = computed(() => {
             <nav aria-label="Learn" class="space-y-6">
               <div v-for="category in categories" :key="category.key">
                 <div class="mb-2 pl-2.5">
-                  <span class="text-[11px] font-medium uppercase tracking-widest text-dimmed">
+                  <span class="text-xs font-medium text-muted">
                     {{ category.label }}
                   </span>
                 </div>

@@ -45,34 +45,34 @@ const inputTab = ref('paste')
 
 const scoreColor = computed(() => {
   if (score.value >= 80)
-    return 'text-green-800 dark:text-green-300'
+    return 'text-success'
   if (score.value >= 50)
-    return 'text-amber-800 dark:text-amber-300'
-  return 'text-red-700 dark:text-red-300'
+    return 'text-warning'
+  return 'text-error'
 })
 
 const scoreRingColor = computed(() => {
   if (score.value >= 80)
-    return 'stroke-green-500'
+    return 'stroke-success'
   if (score.value >= 50)
-    return 'stroke-yellow-500'
-  return 'stroke-red-500'
+    return 'stroke-warning'
+  return 'stroke-error'
 })
 
 const scoreRingBg = computed(() => {
   if (score.value >= 80)
-    return 'stroke-green-500/10'
+    return 'stroke-success/10'
   if (score.value >= 50)
-    return 'stroke-yellow-500/10'
-  return 'stroke-red-500/10'
+    return 'stroke-warning/10'
+  return 'stroke-error/10'
 })
 
 const scoreBg = computed(() => {
   if (score.value >= 80)
-    return 'from-green-500/10 to-emerald-500/5'
+    return 'from-success/10 to-transparent'
   if (score.value >= 50)
-    return 'from-yellow-500/10 to-amber-500/5'
-  return 'from-red-500/10 to-orange-500/5'
+    return 'from-warning/10 to-transparent'
+  return 'from-error/10 to-transparent'
 })
 
 const scoreLabel = computed(() => {
@@ -186,7 +186,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
             :aria-pressed="inputTab === 'paste'"
             class="px-4 py-1.5 rounded-md text-sm font-medium transition-all duration-200"
             :class="inputTab === 'paste'
-              ? 'bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 shadow-sm'
+              ? 'bg-primary/15 text-primary shadow-sm'
               : 'text-muted hover:text-default'"
             @click="inputTab = 'paste'"
           >
@@ -200,7 +200,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
             :aria-pressed="inputTab === 'url'"
             class="px-4 py-1.5 rounded-md text-sm font-medium transition-all duration-200"
             :class="inputTab === 'url'
-              ? 'bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 shadow-sm'
+              ? 'bg-primary/15 text-primary shadow-sm'
               : 'text-muted hover:text-default'"
             @click="inputTab = 'url'"
           >
@@ -213,7 +213,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
         <button
           v-if="!hasAnyValue"
           type="button"
-          class="text-sm font-medium text-cyan-700 hover:text-cyan-800 dark:text-cyan-300 dark:hover:text-cyan-200 transition-colors flex items-center gap-1.5"
+          class="text-sm font-medium text-primary hover:opacity-80 transition-opacity flex items-center gap-1.5"
           @click="loadSample"
         >
           <UIcon name="i-carbon-play-filled" class="size-3" />
@@ -226,7 +226,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
       <div v-if="inputTab === 'paste'">
         <ToolInputGlow>
           <div class="flex items-center gap-3 mb-4">
-            <UIcon name="i-carbon-code" class="w-5 h-5 text-cyan-700 dark:text-cyan-300" />
+            <UIcon name="i-carbon-code" class="w-5 h-5 text-primary" />
             <h2 class="text-sm font-medium text-default">
               Paste your &lt;head&gt; HTML
             </h2>
@@ -242,7 +242,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
       <div v-else>
         <ToolInputGlow>
           <div class="flex items-center gap-3 mb-4">
-            <UIcon name="i-carbon-earth" class="w-5 h-5 text-cyan-700 dark:text-cyan-300" />
+            <UIcon name="i-carbon-earth" class="w-5 h-5 text-primary" />
             <h2 class="text-sm font-medium text-default">
               Enter a URL to analyze
             </h2>
@@ -313,7 +313,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
               <!-- Score number -->
               <div class="absolute inset-0 flex flex-col items-center justify-center">
                 <span class="text-4xl font-bold tabular-nums" :class="scoreColor">{{ score }}</span>
-                <span class="text-[10px] font-medium uppercase tracking-wider text-dimmed">/ 100</span>
+                <span class="text-xs font-medium text-dimmed">/ 100</span>
               </div>
             </div>
             <div class="text-sm font-semibold" :class="scoreColor">
@@ -329,9 +329,9 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
         <div class="lg:col-span-2 rounded-2xl border border-default bg-elevated p-6">
           <!-- Estimated impact -->
           <div v-if="issues.length" class="mb-5">
-            <div class="flex items-center gap-3 mb-3">
-              <div class="p-1.5 rounded-lg bg-yellow-500/10">
-                <UIcon name="i-carbon-flash" class="w-4 h-4 text-yellow-500" />
+            <div class="flex items-center gap-2.5 mb-3">
+              <div class="p-1.5 rounded-lg bg-warning/10 text-warning">
+                <UIcon name="i-carbon-flash" class="w-4 h-4" />
               </div>
               <h3 class="text-sm font-semibold text-highlighted">
                 Estimated FCP Impact
@@ -354,20 +354,20 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
               :key="idx"
               class="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors"
               :class="issue.severity === 'error'
-                ? 'bg-red-500/5 hover:bg-red-500/8'
-                : 'bg-yellow-500/5 hover:bg-yellow-500/8'"
+                ? 'bg-error/5 hover:bg-error/10'
+                : 'bg-warning/5 hover:bg-warning/10'"
             >
               <UIcon
                 name="i-carbon-arrow-up"
                 class="size-3.5 shrink-0"
-                :class="issue.severity === 'error' ? 'text-red-400' : 'text-yellow-400'"
+                :class="issue.severity === 'error' ? 'text-error' : 'text-warning'"
               />
               <span class="text-sm font-mono text-default truncate">{{ formatTagPreview(issue.tag) }}</span>
               <span class="ml-auto text-xs tabular-nums text-dimmed shrink-0">{{ issue.currentPosition }} → {{ issue.optimalPosition }}</span>
             </div>
           </div>
-          <div v-else class="flex items-center gap-3 p-4 rounded-xl bg-green-500/5 border border-green-500/10">
-            <UIcon name="i-carbon-checkmark-filled" class="w-5 h-5 text-green-500" />
+          <div v-else class="flex items-center gap-3 p-4 rounded-xl bg-success/10 border border-success/20">
+            <UIcon name="i-carbon-checkmark-filled" class="w-5 h-5 text-success" />
             <span class="text-sm text-default">All tags are in optimal Capo.js order</span>
           </div>
         </div>
@@ -419,10 +419,10 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
         </div>
 
         <!-- Optimal Order -->
-        <div class="rounded-2xl border border-cyan-500/20 bg-elevated overflow-hidden">
-          <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-cyan-500/10 bg-gradient-to-r from-cyan-500/8 to-transparent">
+        <div class="rounded-2xl border border-primary/25 bg-elevated overflow-hidden">
+          <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-default bg-primary/5">
             <div class="flex items-center gap-2">
-              <UIcon name="i-carbon-checkmark-outline" class="w-4 h-4 text-cyan-700 dark:text-cyan-300" />
+              <UIcon name="i-carbon-checkmark-outline" class="w-4 h-4 text-primary" />
               <span class="text-sm font-medium text-default">Optimal Order</span>
             </div>
             <UBadge variant="subtle" color="success" size="xs">
@@ -433,7 +433,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
             <div
               v-for="(tag, idx) in optimalTags"
               :key="idx"
-              class="flex items-center gap-3 px-4 py-2.5 hover:bg-cyan-500/3 transition-colors group"
+              class="flex items-center gap-3 px-4 py-2.5 hover:bg-[var(--ui-bg-accented)]/30 transition-colors group"
             >
               <span class="text-[11px] font-mono text-dimmed w-5 text-right tabular-nums">{{ idx + 1 }}</span>
               <span class="w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-white/10" :class="weightColorMap[tag.weightLabel] || 'bg-gray-500'" />
@@ -459,7 +459,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
         <!-- Terminal-style header -->
         <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-default">
           <div class="flex items-center gap-2">
-            <UIcon name="i-carbon-code" class="w-4 h-4 text-cyan-700 dark:text-cyan-300" />
+            <UIcon name="i-carbon-code" class="w-4 h-4 text-primary" />
             <span class="text-sm font-medium text-default">Optimized Code</span>
           </div>
           <ClientOnly>
@@ -489,7 +489,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
       </div>
 
       <div class="flex justify-end mt-4">
-        <UButton variant="ghost" color="neutral" size="sm" icon="i-carbon-reset" class="text-muted hover:text-highlighted transition-colors" @click="() => { reset(); track('reset') }">
+        <UButton variant="ghost" color="neutral" size="sm" icon="i-carbon-reset" @click="() => { reset(); track('reset') }">
           Reset All
         </UButton>
       </div>
@@ -505,10 +505,10 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
           Browsers parse the <code class="text-sm bg-accented px-1.5 py-0.5 rounded font-mono">&lt;head&gt;</code> element top-to-bottom. Getting the order wrong can delay rendering, cause re-parsing, and hurt your Core Web Vitals.
         </p>
         <div class="grid sm:grid-cols-2 gap-3 sm:gap-4">
-          <div class="group p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-cyan-500/30 hover:bg-cyan-500/5 transition-all duration-300">
+          <div class="p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default">
             <div class="flex items-start gap-3">
-              <div class="p-2 rounded-lg bg-cyan-500/10 group-hover:bg-cyan-500/20 transition-colors">
-                <UIcon name="i-carbon-flash" class="w-4 h-4 text-cyan-700 dark:text-cyan-300" />
+              <div class="p-2 rounded-lg bg-primary/10 text-primary">
+                <UIcon name="i-carbon-flash" class="w-4 h-4" />
               </div>
               <div>
                 <strong class="text-highlighted block mb-1">Faster LCP</strong>
@@ -516,10 +516,10 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
               </div>
             </div>
           </div>
-          <div class="group p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-cyan-500/30 hover:bg-cyan-500/5 transition-all duration-300">
+          <div class="p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default">
             <div class="flex items-start gap-3">
-              <div class="p-2 rounded-lg bg-cyan-500/10 group-hover:bg-cyan-500/20 transition-colors">
-                <UIcon name="i-carbon-renew" class="w-4 h-4 text-cyan-700 dark:text-cyan-300" />
+              <div class="p-2 rounded-lg bg-primary/10 text-primary">
+                <UIcon name="i-carbon-renew" class="w-4 h-4" />
               </div>
               <div>
                 <strong class="text-highlighted block mb-1">No Re-parsing</strong>
@@ -527,10 +527,10 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
               </div>
             </div>
           </div>
-          <div class="group p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-cyan-500/30 hover:bg-cyan-500/5 transition-all duration-300">
+          <div class="p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default">
             <div class="flex items-start gap-3">
-              <div class="p-2 rounded-lg bg-cyan-500/10 group-hover:bg-cyan-500/20 transition-colors">
-                <UIcon name="i-carbon-connection-signal" class="w-4 h-4 text-cyan-700 dark:text-cyan-300" />
+              <div class="p-2 rounded-lg bg-primary/10 text-primary">
+                <UIcon name="i-carbon-connection-signal" class="w-4 h-4" />
               </div>
               <div>
                 <strong class="text-highlighted block mb-1">Effective Preconnects</strong>
@@ -538,10 +538,10 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
               </div>
             </div>
           </div>
-          <div class="group p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-cyan-500/30 hover:bg-cyan-500/5 transition-all duration-300">
+          <div class="p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default">
             <div class="flex items-start gap-3">
-              <div class="p-2 rounded-lg bg-cyan-500/10 group-hover:bg-cyan-500/20 transition-colors">
-                <UIcon name="i-carbon-automatic" class="w-4 h-4 text-cyan-700 dark:text-cyan-300" />
+              <div class="p-2 rounded-lg bg-primary/10 text-primary">
+                <UIcon name="i-carbon-automatic" class="w-4 h-4" />
               </div>
               <div>
                 <strong class="text-highlighted block mb-1">Automated by Unhead</strong>
@@ -555,13 +555,13 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
       <section>
         <ToolSectionHeader title="Learn More" icon="i-carbon-book" color="blue" />
         <div class="flex flex-wrap gap-2 sm:gap-3">
-          <NuxtLink to="/learn/guides/what-is-capo" aria-label="What is Capo.js?" class="group">
-            <UButton variant="soft" color="primary" trailing-icon="i-carbon-arrow-right" size="sm" class="group-hover:shadow-lg group-hover:shadow-primary/20 transition-all">
+          <NuxtLink to="/learn/guides/what-is-capo" aria-label="What is Capo.js?">
+            <UButton variant="soft" color="primary" trailing-icon="i-carbon-arrow-right" size="sm">
               What is Capo.js?
             </UButton>
           </NuxtLink>
-          <NuxtLink to="/docs/typescript/head/guides/get-started/overview" aria-label="Unhead Docs" class="group">
-            <UButton variant="soft" color="neutral" trailing-icon="i-carbon-arrow-right" size="sm" class="group-hover:shadow-lg transition-all">
+          <NuxtLink to="/docs/typescript/head/guides/get-started/overview" aria-label="Unhead Docs">
+            <UButton variant="soft" color="neutral" trailing-icon="i-carbon-arrow-right" size="sm">
               Unhead Docs
             </UButton>
           </NuxtLink>

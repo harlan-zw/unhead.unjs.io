@@ -66,7 +66,7 @@ function handleTypeSelect(type: SchemaType) {
       class="mb-12 max-w-6xl"
     >
       <div class="flex items-center gap-4 mb-5">
-        <span class="text-sm font-medium text-muted uppercase tracking-wider">Quick Start</span>
+        <span class="text-sm font-medium text-muted">Quick start</span>
         <div class="h-px flex-1 bg-[var(--ui-border)]" />
       </div>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
@@ -74,16 +74,16 @@ function handleTypeSelect(type: SchemaType) {
           v-for="preset in presets"
           :key="preset.id"
           type="button"
-          class="group relative overflow-hidden rounded-xl border border-default bg-[var(--ui-bg-elevated)]/50 p-3 sm:p-4 text-left transition-all duration-300 hover:border-purple-500/40 cursor-pointer"
+          class="group relative overflow-hidden rounded-xl border border-default bg-[var(--ui-bg-elevated)]/50 p-3 sm:p-4 text-left transition-all duration-300 hover:border-primary/40 cursor-pointer"
           @click="() => { applyPreset(preset); track('preset', preset.id) }"
         >
           <div>
             <div class="flex items-center gap-2 sm:gap-3 mb-2">
-              <div class="p-1.5 sm:p-2 rounded-lg bg-purple-500/10 group-hover:bg-purple-500/20 transition-colors">
-                <UIcon :name="preset.icon" class="size-3.5 sm:size-4 text-purple-700 dark:text-purple-300" />
+              <div class="p-1.5 sm:p-2 rounded-lg bg-accented text-muted group-hover:bg-primary/10 group-hover:text-primary transition-colors">
+                <UIcon :name="preset.icon" class="size-3.5 sm:size-4" />
               </div>
             </div>
-            <span class="text-xs sm:text-sm font-semibold text-highlighted group-hover:text-purple-700 dark:group-hover:text-purple-300 transition-colors">{{ preset.label }}</span>
+            <span class="text-xs sm:text-sm font-semibold text-highlighted group-hover:text-primary transition-colors">{{ preset.label }}</span>
             <p class="text-[10px] sm:text-xs text-dimmed mt-1 line-clamp-2">
               {{ preset.description }}
             </p>
@@ -98,12 +98,10 @@ function handleTypeSelect(type: SchemaType) {
     >
       <!-- Schema Type Selector -->
       <div class="mb-8">
-        <div class="flex items-center gap-3 mb-4">
-          <div class="p-2 rounded-lg bg-gradient-to-br from-purple-500/10 to-violet-500/10">
-            <UIcon name="i-carbon-data-structured" class="w-5 h-5 text-purple-700 dark:text-purple-300" />
-          </div>
-          <h2 class="text-sm font-medium text-muted uppercase tracking-wider">
-            Schema Type
+        <div class="flex items-center gap-2.5 mb-4">
+          <UIcon name="i-carbon-data-structured" class="w-4 h-4 text-primary" />
+          <h2 class="text-sm font-semibold text-default">
+            Schema type
           </h2>
         </div>
 
@@ -117,26 +115,25 @@ function handleTypeSelect(type: SchemaType) {
             class="group relative overflow-hidden rounded-xl border p-3 text-left transition-all duration-300 shrink-0 w-[140px] sm:w-auto"
             :class="[
               state.schemaType === schemaType.type
-                ? 'border-purple-500 bg-purple-500/10 shadow-lg shadow-purple-500/10'
-                : 'border-default bg-[var(--ui-bg-elevated)]/50 hover:border-purple-500/40 hover:bg-purple-500/5',
+                ? 'border-primary bg-primary/10 shadow-sm'
+                : 'border-default bg-[var(--ui-bg-elevated)]/50 hover:border-primary/40',
             ]"
             @click="handleTypeSelect(schemaType.type)"
           >
             <div class="flex items-center gap-2.5">
               <div
                 class="p-1.5 rounded-lg transition-colors shrink-0"
-                :class="state.schemaType === schemaType.type ? 'bg-purple-500/20' : 'bg-accented'"
+                :class="state.schemaType === schemaType.type ? 'bg-primary/15 text-primary' : 'bg-accented text-muted'"
               >
                 <UIcon
                   :name="schemaType.icon"
                   class="size-4 transition-colors"
-                  :class="state.schemaType === schemaType.type ? 'text-purple-700 dark:text-purple-300' : 'text-muted'"
                 />
               </div>
               <div class="min-w-0 flex-1">
                 <p
                   class="text-sm font-medium truncate transition-colors"
-                  :class="state.schemaType === schemaType.type ? 'text-purple-700 dark:text-purple-300' : 'text-highlighted'"
+                  :class="state.schemaType === schemaType.type ? 'text-primary' : 'text-highlighted'"
                 >
                   {{ schemaType.label }}
                 </p>
@@ -152,7 +149,7 @@ function handleTypeSelect(type: SchemaType) {
         <div>
           <ToolInputGlow>
             <div class="flex items-center gap-3 mb-6">
-              <UIcon :name="currentSchemaConfig.icon" class="w-5 h-5 text-purple-700 dark:text-purple-300" />
+              <UIcon :name="currentSchemaConfig.icon" class="w-5 h-5 text-primary" />
               <div>
                 <h3 class="font-semibold text-highlighted">
                   {{ currentSchemaConfig.label }}
@@ -211,16 +208,14 @@ function handleTypeSelect(type: SchemaType) {
             <div class="flex items-center justify-between gap-3 mb-3 sm:mb-4 w-full">
               <button
                 type="button"
-                class="flex flex-1 items-center gap-3 text-left lg:cursor-default"
+                class="flex flex-1 items-center gap-2.5 text-left lg:cursor-default"
                 aria-controls="schema-json-preview"
                 :aria-expanded="showJsonPreview"
                 @click="showJsonPreview = !showJsonPreview"
               >
-                <div class="p-2 rounded-lg bg-gradient-to-br from-violet-500/10 to-purple-500/10">
-                  <UIcon name="i-carbon-code" class="w-5 h-5 text-violet-500" />
-                </div>
-                <h3 class="text-sm font-medium text-muted uppercase tracking-wider">
-                  JSON-LD Preview
+                <UIcon name="i-carbon-code" class="w-4 h-4 text-muted" />
+                <h3 class="text-sm font-semibold text-default">
+                  JSON-LD preview
                 </h3>
                 <UIcon
                   name="i-carbon-chevron-down"
@@ -250,8 +245,8 @@ function handleTypeSelect(type: SchemaType) {
             >
               <!-- Schema type badge -->
               <div class="flex items-center gap-2 px-4 py-2.5 border-b border-default">
-                <span class="text-[10px] font-mono uppercase tracking-wider text-purple-700 dark:text-purple-300">@type</span>
-                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20">
+                <span class="text-xs font-mono text-muted">@type</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
                   {{ state.schemaType }}
                 </span>
               </div>
@@ -278,8 +273,8 @@ function handleTypeSelect(type: SchemaType) {
         <!-- Terminal-style header -->
         <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-default">
           <div class="flex items-center gap-2">
-            <UIcon name="i-carbon-code" class="w-4 h-4 text-purple-700 dark:text-purple-300" />
-            <span class="text-xs font-medium text-muted uppercase tracking-wider">Generated Code</span>
+            <UIcon name="i-carbon-code" class="w-4 h-4 text-primary" />
+            <span class="text-sm font-medium text-default">Generated code</span>
           </div>
           <ClientOnly>
             <UButton
@@ -319,7 +314,7 @@ function handleTypeSelect(type: SchemaType) {
       </div>
 
       <div class="flex justify-end mt-4">
-        <UButton variant="ghost" color="neutral" size="sm" icon="i-carbon-reset" class="text-muted hover:text-highlighted transition-colors" @click="() => { reset(); track('reset') }">
+        <UButton variant="ghost" color="neutral" size="sm" icon="i-carbon-reset" @click="() => { reset(); track('reset') }">
           Reset All
         </UButton>
       </div>
@@ -335,10 +330,10 @@ function handleTypeSelect(type: SchemaType) {
           Schema.org is a collaborative vocabulary for structured data that helps search engines understand your content. When implemented correctly, it can enable rich results in Google Search.
         </p>
         <div class="grid sm:grid-cols-2 gap-3 sm:gap-4">
-          <div class="group p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-purple-500/30 hover:bg-purple-500/5 transition-all duration-300">
+          <div class="p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default">
             <div class="flex items-start gap-3">
-              <div class="p-2 rounded-lg bg-purple-500/10 group-hover:bg-purple-500/20 transition-colors">
-                <UIcon name="i-carbon-search" class="w-4 h-4 text-purple-700 dark:text-purple-300" />
+              <div class="p-2 rounded-lg bg-primary/10 text-primary">
+                <UIcon name="i-carbon-search" class="w-4 h-4" />
               </div>
               <div>
                 <strong class="text-highlighted block mb-1">Rich Results</strong>
@@ -346,10 +341,10 @@ function handleTypeSelect(type: SchemaType) {
               </div>
             </div>
           </div>
-          <div class="group p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-purple-500/30 hover:bg-purple-500/5 transition-all duration-300">
+          <div class="p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default">
             <div class="flex items-start gap-3">
-              <div class="p-2 rounded-lg bg-purple-500/10 group-hover:bg-purple-500/20 transition-colors">
-                <UIcon name="i-carbon-analytics" class="w-4 h-4 text-purple-700 dark:text-purple-300" />
+              <div class="p-2 rounded-lg bg-primary/10 text-primary">
+                <UIcon name="i-carbon-analytics" class="w-4 h-4" />
               </div>
               <div>
                 <strong class="text-highlighted block mb-1">Better CTR</strong>
@@ -357,10 +352,10 @@ function handleTypeSelect(type: SchemaType) {
               </div>
             </div>
           </div>
-          <div class="group p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-purple-500/30 hover:bg-purple-500/5 transition-all duration-300">
+          <div class="p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default">
             <div class="flex items-start gap-3">
-              <div class="p-2 rounded-lg bg-purple-500/10 group-hover:bg-purple-500/20 transition-colors">
-                <UIcon name="i-carbon-machine-learning" class="w-4 h-4 text-purple-700 dark:text-purple-300" />
+              <div class="p-2 rounded-lg bg-primary/10 text-primary">
+                <UIcon name="i-carbon-machine-learning" class="w-4 h-4" />
               </div>
               <div>
                 <strong class="text-highlighted block mb-1">AI-Ready</strong>
@@ -368,10 +363,10 @@ function handleTypeSelect(type: SchemaType) {
               </div>
             </div>
           </div>
-          <div class="group p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default hover:border-purple-500/30 hover:bg-purple-500/5 transition-all duration-300">
+          <div class="p-4 rounded-xl bg-[var(--ui-bg-elevated)]/50 border border-default">
             <div class="flex items-start gap-3">
-              <div class="p-2 rounded-lg bg-purple-500/10 group-hover:bg-purple-500/20 transition-colors">
-                <UIcon name="i-carbon-checkmark-filled" class="w-4 h-4 text-purple-700 dark:text-purple-300" />
+              <div class="p-2 rounded-lg bg-primary/10 text-primary">
+                <UIcon name="i-carbon-checkmark-filled" class="w-4 h-4" />
               </div>
               <div>
                 <strong class="text-highlighted block mb-1">Type-Safe</strong>
@@ -385,13 +380,13 @@ function handleTypeSelect(type: SchemaType) {
       <section>
         <ToolSectionHeader title="Learn More" icon="i-carbon-book" color="blue" />
         <div class="flex flex-wrap gap-2 sm:gap-3">
-          <NuxtLink to="/docs/typescript/schema-org/guides/get-started/overview" aria-label="Schema.org Guide" class="group">
-            <UButton variant="soft" color="primary" trailing-icon="i-carbon-arrow-right" size="sm" class="group-hover:shadow-lg group-hover:shadow-primary/20 transition-all">
+          <NuxtLink to="/docs/typescript/schema-org/guides/get-started/overview" aria-label="Schema.org Guide">
+            <UButton variant="soft" color="primary" trailing-icon="i-carbon-arrow-right" size="sm">
               Schema.org Guide
             </UButton>
           </NuxtLink>
-          <NuxtLink to="/docs/schema-org/api/composables/use-schema-org" aria-label="useSchemaOrg API" class="group">
-            <UButton variant="soft" color="neutral" trailing-icon="i-carbon-arrow-right" size="sm" class="group-hover:shadow-lg transition-all">
+          <NuxtLink to="/docs/schema-org/api/composables/use-schema-org" aria-label="useSchemaOrg API">
+            <UButton variant="soft" color="neutral" trailing-icon="i-carbon-arrow-right" size="sm">
               useSchemaOrg API
             </UButton>
           </NuxtLink>

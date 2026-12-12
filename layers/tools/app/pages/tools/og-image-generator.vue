@@ -132,7 +132,7 @@ const previewImage = computed(() => result.value || '/images/og-image-default.pn
                     :aria-label="`${tmpl} template`"
                     :aria-pressed="selectedTemplate === tmpl"
                     class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm transition-colors"
-                    :class="selectedTemplate === tmpl ? 'bg-purple-500/20 border-purple-500 text-purple-700 dark:text-purple-300' : 'bg-elevated border-default hover:border-purple-500/50'"
+                    :class="selectedTemplate === tmpl ? 'bg-primary/15 border-primary text-primary' : 'bg-elevated border-default hover:border-primary/50'"
                     @click="selectedTemplate = tmpl"
                   >
                     <UIcon v-if="tmpl === 'code'" name="i-carbon-code" class="w-3.5 h-3.5" />
@@ -259,12 +259,10 @@ const previewImage = computed(() => result.value || '/images/og-image-default.pn
         <div class="min-w-0 space-y-6 order-1 lg:order-2">
           <div class="relative bg-elevated rounded-2xl p-5 sm:p-8 border border-default">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-              <div class="flex items-center gap-3">
-                <div class="p-2.5 rounded-xl bg-accented">
-                  <UIcon name="i-carbon-share" class="w-5 h-5 text-muted" />
-                </div>
-                <h2 class="text-sm font-medium text-muted uppercase tracking-wider">
-                  Social Card Preview
+              <div class="flex items-center gap-2.5">
+                <UIcon name="i-carbon-share" class="w-4 h-4 text-muted" />
+                <h2 class="text-sm font-semibold text-default">
+                  Social card preview
                 </h2>
                 <UIcon v-show="isRendering" name="i-carbon-circle-dash" class="w-4 h-4 text-muted animate-spin" />
               </div>
@@ -506,7 +504,7 @@ const previewImage = computed(() => result.value || '/images/og-image-default.pn
             </div>
 
             <div class="flex justify-end mt-4">
-              <a href="https://takumi.kane.tw/" target="_blank" rel="noopener" class="text-xs text-muted hover:text-purple-700 dark:hover:text-purple-300 transition-colors flex items-center gap-1.5">
+              <a href="https://takumi.kane.tw/" target="_blank" rel="noopener" class="text-xs text-muted hover:text-primary transition-colors flex items-center gap-1.5">
                 <UIcon name="i-carbon-flash" class="w-3 h-3" />
                 Powered by Takumi
               </a>

@@ -180,10 +180,9 @@ const HighlightedVersion = defineComponent({
             </div>
 
             <UCard
-              class="overflow-hidden border border-gray-200 dark:border-gray-800 shadow-sm hover:shadow-md transition-shadow duration-300"
-              :class="release.prerelease && 'border-l-2 border-l-[var(--ui-warning)]'"
+              class="overflow-hidden border border-default shadow-sm hover:shadow-md transition-shadow duration-300"
             >
-              <div class="flex items-center gap-3 pb-4 mb-4 border-b border-gray-100 dark:border-gray-800">
+              <div class="flex items-center gap-3 pb-4 mb-4 border-b border-muted">
                 <NuxtLink target="_blank" :to="`https://github.com/unjs/unhead/releases/tag/${release.name}`" :aria-label="`Release ${release.name}`">
                   <h2 class="text-xl font-bold flex items-center gap-2">
                     <HighlightedVersion :version="release.name.slice(1)" class="font-mono" />
@@ -198,14 +197,13 @@ const HighlightedVersion = defineComponent({
                 <MDC :value="normalizeReleaseBodyHeadings(release.body)" />
               </div>
 
-              <div v-if="release.url" class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800 flex justify-end">
+              <div v-if="release.url" class="mt-4 pt-4 border-t border-muted flex justify-end">
                 <UButton
                   :to="release.url"
                   target="_blank"
                   variant="ghost"
-                  size="sm"
+                  size="xs"
                   color="neutral"
-                  class="text-xs font-medium"
                   trailing-icon="i-heroicons-arrow-top-right-on-square"
                 >
                   View on GitHub
@@ -223,23 +221,6 @@ const HighlightedVersion = defineComponent({
             @click="showMoreReleases"
           >
             Show more releases
-          </UButton>
-        </div>
-
-        <div class="mt-10 text-center">
-          <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">
-            Looking for older releases?
-          </p>
-          <UButton
-            to="https://github.com/unjs/unhead/releases"
-            target="_blank"
-            variant="outline"
-            size="sm"
-            class="font-medium"
-            color="info"
-            trailing-icon="i-heroicons-arrow-right"
-          >
-            View all releases on GitHub
           </UButton>
         </div>
       </UContainer>
