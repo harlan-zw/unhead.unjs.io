@@ -647,8 +647,26 @@ export function useMetaTagGenerator() {
   if (blogPreset)
     Object.assign(state, blogPreset.values)
 
+  function utcDateTimeField(key: 'articlePublishedTime' | 'articleModifiedTime') {
+    return computed({
+      get: () => state[key].replace(/Z$/, ''),
+      set(value: string) {
+        if (!value) {
+          state[key] = ''
+          return
+        }
+        const seconds = value.length === 16
+          ? ':00'
+          : ''
+        state[key] = `${value}${seconds}Z`
+      },
+    })
+  }
+
   return {
     state,
+    articlePublishedDateInput: utcDateTimeField('articlePublishedTime'),
+    articleModifiedDateInput: utcDateTimeField('articleModifiedTime'),
     frameworks,
     presets,
     activePreset,

@@ -17,6 +17,8 @@ useToolSeo({
 
 const {
   state,
+  articlePublishedDateInput,
+  articleModifiedDateInput,
   presets,
   activePreset,
   hasAnyValue,
@@ -331,16 +333,16 @@ const codeLang = computed(() => codeLanguage.value === 'html'
           <!-- Article Tab (only visible when ogType is 'article') -->
           <div v-show="activeFormTab === 'article'" class="space-y-4">
             <div class="grid grid-cols-2 gap-4">
-              <UFormField label="Published Date">
+              <UFormField label="Published Date (UTC)">
                 <UInput
-                  v-model="state.articlePublishedTime"
+                  v-model="articlePublishedDateInput"
                   type="datetime-local"
                   class="w-full"
                 />
               </UFormField>
-              <UFormField label="Modified Date">
+              <UFormField label="Modified Date (UTC)">
                 <UInput
-                  v-model="state.articleModifiedTime"
+                  v-model="articleModifiedDateInput"
                   type="datetime-local"
                   class="w-full"
                 />
