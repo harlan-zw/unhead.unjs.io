@@ -49,6 +49,13 @@ describe('redirects middleware', () => {
     ['/docs/api/use-head', '/docs/head/api/composables/use-head'],
     ['/usage/guides/sorting', '/docs/head/guides/core-concepts/positions'],
     ['/docs/head/guides/core-concepts/streaming', '/docs/typescript/head/guides/core-concepts/streaming'],
+    ['/docs/head/api/composables/use-server-head', '/docs/migration-guide/v3'],
+    ['/docs/head/api/hooks/init', '/docs/migration-guide/v3'],
+    ['/docs/head/guides/advanced/client-only-tags', '/docs/head/guides/build-plugins/tree-shaking'],
+    ['/docs/head/guides/advanced/extending-unhead', '/docs/head/api/plugins'],
+    ['/docs/head/guides/advanced/vite-plugin', '/docs/head/guides/build-plugins/overview'],
+    ['/plugins/plugins/vite-plugin', '/docs/head/guides/build-plugins/tree-shaking'],
+    ['/releases/v2', '/docs/releases/v2'],
   ])('recovers the legacy URL %s in one permanent redirect', async (from, to) => {
     const res = await redirectFor(`${from}/?utm_source=docs`)
     expect(res.status).toBe(301)

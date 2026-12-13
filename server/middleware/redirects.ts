@@ -29,6 +29,13 @@ const legacyPages: Record<string, string> = {
   '/docs/api/use-head': '/docs/head/api/composables/use-head',
   '/usage/guides/sorting': '/docs/head/guides/core-concepts/positions',
   '/docs/head/guides/core-concepts/streaming': '/docs/typescript/head/guides/core-concepts/streaming',
+  '/docs/head/api/composables/use-server-head': '/docs/migration-guide/v3',
+  '/docs/head/api/hooks/init': '/docs/migration-guide/v3',
+  '/docs/head/guides/advanced/client-only-tags': '/docs/head/guides/build-plugins/tree-shaking',
+  '/docs/head/guides/advanced/extending-unhead': '/docs/head/api/plugins',
+  '/docs/head/guides/advanced/vite-plugin': '/docs/head/guides/build-plugins/overview',
+  '/plugins/plugins/vite-plugin': '/docs/head/guides/build-plugins/tree-shaking',
+  '/releases/v2': '/docs/releases/v2',
 }
 
 export default defineEventHandler((event) => {
