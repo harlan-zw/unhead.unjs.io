@@ -1,5 +1,6 @@
 import type { ContentNavigationItem } from '@nuxt/content'
 import { titleCase } from 'scule'
+import { shareCodeMarkup } from '~~/utils/content'
 import { createResilientDocsQuery } from '~~/utils/docs-retry'
 import {
   getLastPathSegment,
@@ -67,6 +68,12 @@ export async function useCurrentDocPage() {
   const fallbackPath = getPathWithoutFramework(route.path)
   const isV2 = route.path.startsWith('/docs/v2')
   const collection = isV2 ? 'docsUnheadV2' : 'docsUnhead'
+  const queryPage = (path: string) => queryDocs(`${collection}:page:${path}`, async () => {
+    const page = await queryCollection(collection).path(path).first()
+    if (Array.isArray(page?.body?.value))
+      shareCodeMarkup(page.body.value)
+    return page
+  })
 
   const navigation = inject<NavRef | undefined>('navigation')
   const loadNavigation = inject<(() => Promise<unknown>) | undefined>('loadNavigation')
@@ -84,16 +91,9 @@ export async function useCurrentDocPage() {
   const p = (async () => {
     // Reuse server content during hydration instead of loading browser SQLite.
     const { data: docResult, error: docError } = await useAsyncData(`docs:${collection}:${contentPath}`, async () => {
-      let result = await queryDocs(
-        `${collection}:page:${contentPath}`,
-        () => queryCollection(collection).path(contentPath).first(),
-      )
-      if (!result.data) {
-        result = await queryDocs(
-          `${collection}:page:${fallbackPath}`,
-          () => queryCollection(collection).path(fallbackPath).first(),
-        )
-      }
+      let result = await queryPage(contentPath)
+      if (!result.data)
+        result = await queryPage(fallbackPath)
       const pageData = result.data
       if (!pageData?.body?.value)
         return { page: pageData, surround: [] }

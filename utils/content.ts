@@ -1,4 +1,5 @@
 import type { CallExpression } from '@babel/types'
+import type { MinimarkNode } from 'minimark'
 import { parse } from '@babel/parser'
 import { textContent } from 'minimark'
 
@@ -54,6 +55,44 @@ export function stripHeaderAnchorLinks(payload: any) {
       delete child[1].id
     }
   })
+}
+
+export function shareCodeMarkup(nodes: MinimarkNode[]): void {
+  const emptyAttributes = {}
+  const attributes = new Map<string, Record<string, unknown>>()
+  const elements = new Map<string, MinimarkNode>()
+
+  function visit(node: MinimarkNode, inCode: boolean): MinimarkNode {
+    if (typeof node === 'string')
+      return node
+
+    const [tag, props] = node
+    if (Object.keys(props).length === 0) {
+      node[1] = emptyAttributes
+    }
+    else if (inCode) {
+      const key = JSON.stringify(props)
+      const shared = attributes.get(key) ?? props
+      attributes.set(key, shared)
+      node[1] = shared
+    }
+
+    for (let index = 2; index < node.length; index++) {
+      node[index] = visit(node[index] as MinimarkNode, inCode || tag === 'pre')
+    }
+
+    if (!inCode)
+      return node
+
+    const key = JSON.stringify(node)
+    const shared = elements.get(key) ?? node
+    elements.set(key, shared)
+    return shared
+  }
+
+  // Nuxt serializes shared references once. The renderer copies the tree
+  // before applying framework-specific rewrites to its links and examples.
+  nodes.forEach(node => visit(node, false))
 }
 
 // Matches paths that already have a framework
