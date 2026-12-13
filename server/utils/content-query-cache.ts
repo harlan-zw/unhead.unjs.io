@@ -223,6 +223,10 @@ function runCoalescedFill(
         throw error
       if (activeFills.get(identityKey) === existing)
         activeFills.delete(identityKey)
+      // Recheck after eviction so multiple woken waiters share one replacement fill.
+      const replacement = activeFills.get(identityKey)
+      if (replacement)
+        return replacement
       return startCoalescedFill(identityKey, cacheKey, cache, event, options, now)
     })
   }

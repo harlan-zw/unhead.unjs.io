@@ -221,18 +221,20 @@ describe('content query cache', () => {
     const firstPending = new Promise<unknown>((_resolve, reject) => {
       rejectFirst = reject
     })
+    let resolveReplacement!: (value: unknown) => void
+    const replacementPending = new Promise<unknown>((resolve) => {
+      resolveReplacement = resolve
+    })
     const original = vi.fn()
       .mockReturnValueOnce(firstPending)
-      .mockResolvedValueOnce([
-        { path: '/docs/recovered' },
-      ])
+      .mockReturnValueOnce(replacementPending)
     const { handler } = createHarness({ original })
 
     const first = handler(createQueryEvent())
     await vi.waitFor(() => expect(original).toHaveBeenCalledOnce())
     const second = handler(createQueryEvent())
-    await vi.waitFor(() => expect(original).toHaveBeenCalledOnce())
-    // Let the second caller finish cache.match and attach to activeFills.
+    const third = handler(createQueryEvent())
+    // Let both waiting callers finish cache.match and attach to activeFills.
     await new Promise(resolve => setTimeout(resolve, 10))
     expect(original).toHaveBeenCalledOnce()
 
@@ -241,9 +243,18 @@ describe('content query cache', () => {
     rejectFirst(endedError)
 
     await firstRejection
-    const recovered = await second
-    expect(recovered.status).toBe(200)
-    expect(await recovered.json()).toEqual([
+    await vi.waitFor(() => expect(original).toHaveBeenCalledTimes(2))
+    resolveReplacement([
+      { path: '/docs/recovered' },
+    ])
+
+    const [recoveredSecond, recoveredThird] = await Promise.all([second, third])
+    expect(recoveredSecond.status).toBe(200)
+    expect(recoveredThird.status).toBe(200)
+    expect(await recoveredSecond.json()).toEqual([
+      { path: '/docs/recovered' },
+    ])
+    expect(await recoveredThird.json()).toEqual([
       { path: '/docs/recovered' },
     ])
     expect(original).toHaveBeenCalledTimes(2)
