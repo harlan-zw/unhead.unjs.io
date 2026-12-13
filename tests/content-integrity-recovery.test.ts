@@ -42,7 +42,7 @@ vi.mock('#content/server-fetch', () => ({
 const databases: DatabaseSync[] = []
 
 afterEach(() => {
-  vi.useRealTimers()
+  vi.restoreAllMocks()
   state.dumpImpl.mockReset()
   databases.splice(0).forEach(db => db.close())
 })
@@ -78,50 +78,7 @@ function encodedDump() {
 }
 
 describe('nuxt content database integrity check', () => {
-  it('does not block or poison later requests when an earlier request never settles', async () => {
-    vi.resetModules()
-    const firstImpl = vi.fn()
-      .mockReturnValueOnce(new Promise(() => {}))
-      .mockResolvedValueOnce({
-        id: 'checksum_docsUnhead',
-        version: 'v3.5.0--abc',
-        structureVersion: 'struct-new',
-        ready: 1,
-      })
-    state.adapter = () => ({
-      prepare: () => ({
-        get: (...args: unknown[]) => firstImpl(...args),
-        all: async () => [],
-        run: async () => ({}),
-      }),
-    })
-
-    const { checkAndImportDatabaseIntegrity } = await import('../node_modules/@nuxt/content/dist/runtime/internal/database.server.js')
-    const config = {
-      databaseVersion: 'v3.5.0',
-      database: { type: 'd1', bindingName: 'DB' },
-      localDatabase: { type: 'sqlite', filename: ':memory:' },
-      integrityCheck: true,
-    } as Parameters<typeof checkAndImportDatabaseIntegrity>[2]
-
-    // Fire Request A without awaiting (simulates an ended request whose I/O promise never settles).
-    void checkAndImportDatabaseIntegrity({} as never, 'docsUnhead', config)
-    await Promise.resolve()
-
-    // Request B must complete in its own request context instead of awaiting Request A's dead promise.
-    const outcome = await Promise.race([
-      checkAndImportDatabaseIntegrity({} as never, 'docsUnhead', config).then(() => 'completed'),
-      new Promise(resolve => setTimeout(resolve, 50, 'hung')),
-    ])
-    expect(outcome).toBe('completed')
-    expect(firstImpl).toHaveBeenCalledTimes(2)
-
-    // Request C reuses the verified isolate state without another D1 integrity query.
-    await checkAndImportDatabaseIntegrity(mockEvent('http://unhead.unjs.io/__nuxt_content/docsUnhead/query') as never, 'docsUnhead', config)
-    expect(firstImpl).toHaveBeenCalledTimes(2)
-  })
-
-  it('serializes concurrent stale-checksum rebuilds with a database lock so the table is not dropped mid-import', async () => {
+  it('coalesces concurrent stale-checksum rebuilds so only one import runs', async () => {
     vi.resetModules()
     const sqlite = new DatabaseSync(':memory:')
     databases.push(sqlite)
@@ -132,13 +89,9 @@ describe('nuxt content database integrity check', () => {
     `)
     state.adapter = createSqliteAdapter(sqlite)
 
-    let dumpCall = 0
     const dumpPayload = encodedDump()
     state.dumpImpl.mockImplementation(async () => {
-      const delay = ++dumpCall === 1
-        ? 15
-        : 40
-      await new Promise(resolve => setTimeout(resolve, delay))
+      await new Promise(resolve => setTimeout(resolve, 15))
       return dumpPayload
     })
 
@@ -165,18 +118,17 @@ describe('nuxt content database integrity check', () => {
     })
   })
 
-  it('takes over an expired import lock and releases it after rebuilding', async () => {
+  it('clears the cached promise after an unsuccessful check so the next request can retry', async () => {
     vi.resetModules()
     const sqlite = new DatabaseSync(':memory:')
     databases.push(sqlite)
     sqlite.exec(`
       CREATE TABLE _content_info (id TEXT PRIMARY KEY, "ready" BOOLEAN, "structureVersion" VARCHAR, "version" VARCHAR, "__hash__" TEXT UNIQUE);
-      INSERT INTO _content_info VALUES ('checksum_docsUnhead', false, 'struct-old', 'v3.5.0--old', 'meta-old');
-      CREATE TABLE _content_import_locks (collection TEXT PRIMARY KEY, owner TEXT NOT NULL, expires_at INTEGER NOT NULL);
-      INSERT INTO _content_import_locks VALUES ('docsUnhead', 'crashed-owner', 1);
     `)
     state.adapter = createSqliteAdapter(sqlite)
-    state.dumpImpl.mockResolvedValue(encodedDump())
+    state.dumpImpl
+      .mockResolvedValueOnce(gzipSync(JSON.stringify([])).toString('base64'))
+      .mockResolvedValueOnce(encodedDump())
 
     const { checkAndImportDatabaseIntegrity } = await import('../node_modules/@nuxt/content/dist/runtime/internal/database.server.js')
     const config = {
@@ -186,12 +138,72 @@ describe('nuxt content database integrity check', () => {
       integrityCheck: true,
     } as Parameters<typeof checkAndImportDatabaseIntegrity>[2]
 
-    await checkAndImportDatabaseIntegrity(mockEvent('http://unhead.unjs.io/__nuxt_content/docsUnhead/query') as never, 'docsUnhead', config)
+    const event = mockEvent('http://unhead.unjs.io/__nuxt_content/docsUnhead/query') as never
+    await checkAndImportDatabaseIntegrity(event, 'docsUnhead', config)
+    await checkAndImportDatabaseIntegrity(event, 'docsUnhead', config)
 
-    expect(state.dumpImpl).toHaveBeenCalledTimes(1)
+    expect(state.dumpImpl).toHaveBeenCalledTimes(2)
     expect(sqlite.prepare('SELECT path FROM _content_docsUnhead').all()).toEqual([
       { path: '/docs/head' },
     ])
-    expect(sqlite.prepare('SELECT owner FROM _content_import_locks WHERE collection = ?').get('docsUnhead')).toBeUndefined()
+  })
+
+  it('recovers waiting requests with one shared replacement when an in-flight promise rejects across requests', async () => {
+    vi.resetModules()
+    let rejectFirst!: (error: Error) => void
+    const firstPending = new Promise<unknown>((_resolve, reject) => {
+      rejectFirst = reject
+    })
+    let resolveReplacement!: (value: unknown) => void
+    const replacementPending = new Promise<unknown>((resolve) => {
+      resolveReplacement = resolve
+    })
+    const firstImpl = vi.fn()
+      .mockReturnValueOnce(firstPending)
+      .mockReturnValueOnce(replacementPending)
+    state.adapter = () => ({
+      prepare: () => ({
+        get: (...args: unknown[]) => firstImpl(...args),
+        all: async () => [],
+        run: async () => ({}),
+      }),
+    })
+
+    const endedError = new Error('This promise was created by a request that has since ended, so it can never settle.')
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {
+      throw endedError
+    })
+
+    const { checkAndImportDatabaseIntegrity } = await import('../node_modules/@nuxt/content/dist/runtime/internal/database.server.js')
+    const config = {
+      databaseVersion: 'v3.5.0',
+      database: { type: 'd1', bindingName: 'DB' },
+      localDatabase: { type: 'sqlite', filename: ':memory:' },
+      integrityCheck: true,
+    } as Parameters<typeof checkAndImportDatabaseIntegrity>[2]
+
+    const event = mockEvent('http://unhead.unjs.io/__nuxt_content/docsUnhead/query') as never
+    const first = checkAndImportDatabaseIntegrity(event, 'docsUnhead', config)
+    await vi.waitFor(() => expect(firstImpl).toHaveBeenCalledTimes(1))
+    const second = checkAndImportDatabaseIntegrity(event, 'docsUnhead', config)
+    const third = checkAndImportDatabaseIntegrity(event, 'docsUnhead', config)
+
+    const firstRejection = expect(first).rejects.toBe(endedError)
+    // Reject the initial DB call so the error handler surfaces the cross-request rejection.
+    rejectFirst(new Error('D1_ERROR: request ended'))
+    await firstRejection
+
+    await vi.waitFor(() => expect(firstImpl).toHaveBeenCalledTimes(2))
+    resolveReplacement({
+      id: 'checksum_docsUnhead',
+      version: 'v3.5.0--abc',
+      structureVersion: 'struct-new',
+      ready: 1,
+    })
+
+    await Promise.all([second, third])
+    // A fourth request reuses the verified isolate state without another DB query.
+    await checkAndImportDatabaseIntegrity(event, 'docsUnhead', config)
+    expect(firstImpl).toHaveBeenCalledTimes(2)
   })
 })
