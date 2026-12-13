@@ -1,8 +1,22 @@
 <script setup lang="ts">
 import type { TabsItem } from '@nuxt/ui'
-import type { Stats } from '~/composables/data'
 import { formatTimeAgo } from '@vueuse/core'
 import { normalizeReleaseBodyHeadings } from '~/utils/releases'
+
+interface Release {
+  body: string | null
+  name: string
+  prerelease: boolean
+  publishedAt: string | null
+  url: string
+}
+
+interface ReleaseStats {
+  fetchedAt: number
+  releases: Release[]
+}
+
+type ReleaseFilter = 'stable' | 'prerelease' | 'all'
 
 definePageMeta({
   layout: 'main',
@@ -29,9 +43,32 @@ defineOgImage('Unhead', {
   description: releasesDescription,
 })
 
-const { data: stats } = await useFetch<Stats>('/api/stats.json', {
-  key: 'stats-releases',
-  pick: ['fetchedAt', 'releases'],
+const RELEASES_PER_PAGE = 10
+const requestFetch = useRequestFetch()
+const fetchStats = () => requestFetch<ReleaseStats>('/api/stats.json')
+const { data: preview, error: previewError, refresh: refreshPreview } = await useAsyncData('release-notes-preview', async () => {
+  const { fetchedAt, releases } = await fetchStats()
+  const stable = releases.filter(release => !release.prerelease)
+  const { parseMarkdown } = await import('@nuxtjs/mdc/runtime')
+  const notes = await Promise.all(stable.slice(0, RELEASES_PER_PAGE).map(async ({ body, ...release }) => {
+    const markdown = normalizeReleaseBodyHeadings(body ?? '')
+    const parsed = await parseMarkdown(markdown, { toc: false, contentHeading: false })
+    return {
+      ...release,
+      parsed: { body: parsed.body, data: parsed.data },
+    }
+  }))
+  return {
+    fetchedAt,
+    notes,
+    total: releases.length,
+    prerelease: releases.length - stable.length,
+  }
+})
+
+const { data: allReleases, status, execute } = useAsyncData('release-notes-all', async () => (await fetchStats()).releases, {
+  server: false,
+  immediate: false,
 })
 
 const filterItems: TabsItem[] = [
@@ -40,32 +77,55 @@ const filterItems: TabsItem[] = [
   { label: 'All', value: 'all', icon: 'i-carbon-list' },
 ]
 
-const activeFilter = ref('stable')
-const RELEASES_PER_PAGE = 10
+const activeFilter = ref<ReleaseFilter>('stable')
 const visibleReleaseCount = ref(RELEASES_PER_PAGE)
 
-const releases = computed(() => stats.value?.releases || [])
+const releases = computed(() => {
+  const notes = preview.value?.notes ?? []
+  if (!allReleases.value)
+    return notes
+
+  const rendered = new Map(notes.map(release => [release.name, release]))
+  return allReleases.value.map(release => rendered.get(release.name) ?? release)
+})
+
+const counts = computed(() => {
+  const total = allReleases.value?.length ?? preview.value?.total ?? 0
+  const prerelease = allReleases.value?.filter(release => release.prerelease).length ?? preview.value?.prerelease ?? 0
+  return { all: total, prerelease, stable: total - prerelease }
+})
 
 const filteredReleases = computed(() => {
-  if (activeFilter.value === 'all')
-    return releases.value
+  if (activeFilter.value === 'all') {
+    return !allReleases.value && counts.value.prerelease
+      ? []
+      : releases.value
+  }
   if (activeFilter.value === 'prerelease')
     return releases.value.filter(r => r.prerelease)
   return releases.value.filter(r => !r.prerelease)
 })
 
 const visibleReleases = computed(() => filteredReleases.value.slice(0, visibleReleaseCount.value))
-const hasMoreReleases = computed(() => visibleReleaseCount.value < filteredReleases.value.length)
+const hasMoreReleases = computed(() => visibleReleaseCount.value < counts.value[activeFilter.value])
+const needsMore = computed(() => !allReleases.value
+  && filteredReleases.value.length < Math.min(visibleReleaseCount.value, counts.value[activeFilter.value]))
 
-watch(activeFilter, () => {
-  visibleReleaseCount.value = RELEASES_PER_PAGE
+watch(needsMore, (needed) => {
+  if (needed && status.value !== 'pending')
+    void execute()
 })
+
+function setFilter(filter: string | number) {
+  if (filter !== 'stable' && filter !== 'prerelease' && filter !== 'all')
+    return
+  visibleReleaseCount.value = RELEASES_PER_PAGE
+  activeFilter.value = filter
+}
 
 function showMoreReleases() {
   visibleReleaseCount.value += RELEASES_PER_PAGE
 }
-
-const prereleaseCount = computed(() => releases.value.filter(r => r.prerelease).length)
 
 const VersionSplitPattern = /(\.)/g
 
@@ -129,9 +189,9 @@ const HighlightedVersion = defineComponent({
           Release Notes
         </h1>
         <div class="text-center">
-          <div class="mt-3 dark:text-neutral-300 text-sm">
+          <div v-if="preview" class="mt-3 dark:text-neutral-300 text-sm">
             Last fetched:
-            {{ formatTimeAgo(new Date(stats.fetchedAt)) }}.
+            {{ formatTimeAgo(new Date(preview.fetchedAt)) }}.
           </div>
           <div class="mt-1 text-muted text-sm">
             See <NuxtLink external href="https://github.com/unjs/unhead/releases" target="_blank">
@@ -148,11 +208,11 @@ const HighlightedVersion = defineComponent({
             variant="pill"
             color="neutral"
             size="sm"
-            @update:model-value="activeFilter = String($event)"
+            @update:model-value="setFilter"
           />
         </div>
 
-        <p v-if="activeFilter === 'prerelease' && prereleaseCount === 0" class="text-center text-dimmed text-sm py-8">
+        <p v-if="activeFilter === 'prerelease' && counts.prerelease === 0" class="text-center text-dimmed text-sm py-8">
           No pre-releases found.
         </p>
 
@@ -194,7 +254,8 @@ const HighlightedVersion = defineComponent({
               </div>
 
               <div class="prose prose-zinc dark:prose-invert prose-sm max-w-none">
-                <MDC :value="normalizeReleaseBodyHeadings(release.body)" />
+                <MDCRenderer v-if="'parsed' in release" :body="release.parsed.body" :data="release.parsed.data" />
+                <MDC v-else :value="normalizeReleaseBodyHeadings(release.body ?? '')" />
               </div>
 
               <div v-if="release.url" class="mt-4 pt-4 border-t border-muted flex justify-end">
@@ -213,7 +274,26 @@ const HighlightedVersion = defineComponent({
           </li>
         </TransitionGroup>
 
-        <div v-if="hasMoreReleases" class="mt-10 text-center">
+        <div v-if="previewError" class="mt-10 text-center">
+          <p role="status" class="mb-3 text-sm">
+            Could not load release notes.
+          </p>
+          <UButton variant="soft" color="neutral" @click="refreshPreview()">
+            Try again
+          </UButton>
+        </div>
+        <div v-else-if="needsMore && status === 'error'" class="mt-10 text-center">
+          <p role="status" class="mb-3 text-sm">
+            Could not load more releases.
+          </p>
+          <UButton variant="soft" color="neutral" @click="execute()">
+            Try again
+          </UButton>
+        </div>
+        <p v-else-if="needsMore" role="status" class="mt-10 text-center text-dimmed text-sm">
+          Loading releases…
+        </p>
+        <div v-else-if="hasMoreReleases" class="mt-10 text-center">
           <UButton
             variant="soft"
             color="neutral"
