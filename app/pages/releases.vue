@@ -11,6 +11,11 @@ interface Release {
   url: string
 }
 
+interface ReleaseStats {
+  fetchedAt: number
+  releases: Release[]
+}
+
 type ReleaseFilter = 'stable' | 'prerelease' | 'all'
 
 definePageMeta({
@@ -39,11 +44,10 @@ defineOgImage('Unhead', {
 })
 
 const RELEASES_PER_PAGE = 10
-const RELEASES_ENDPOINT = '/api/github/unjs@unhead/releases'
 const requestFetch = useRequestFetch()
+const fetchStats = () => requestFetch<ReleaseStats>('/api/stats.json')
 const { data: preview, error: previewError, refresh: refreshPreview } = await useAsyncData('release-notes-preview', async () => {
-  const releases = await requestFetch<Release[]>(RELEASES_ENDPOINT)
-  const fetchedAt = Date.now()
+  const { fetchedAt, releases } = await fetchStats()
   const stable = releases.filter(release => !release.prerelease)
   const { parseMarkdown } = await import('@nuxtjs/mdc/runtime')
   const notes = await Promise.all(stable.slice(0, RELEASES_PER_PAGE).map(async ({ body, ...release }) => {
@@ -62,8 +66,7 @@ const { data: preview, error: previewError, refresh: refreshPreview } = await us
   }
 })
 
-const { data: allReleases, status, execute } = useFetch<Release[]>(RELEASES_ENDPOINT, {
-  key: 'release-notes-all',
+const { data: allReleases, status, execute } = useAsyncData('release-notes-all', async () => (await fetchStats()).releases, {
   server: false,
   immediate: false,
 })
