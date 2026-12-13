@@ -528,10 +528,11 @@ describe('content query cache', () => {
 })
 
 describe('content query cache nitro wiring', () => {
-  async function fireNitroConfigHooks(config: Record<string, unknown>) {
+  async function fireNitroConfigHooks(config: Record<string, unknown>, options: { dev?: boolean } = {}) {
     const { default: nuxtConfig } = await import('../nuxt.config')
     const hooks: Record<string, ((...args: unknown[]) => unknown)[]> = {}
     const fakeNuxt = {
+      options: { dev: options.dev ?? false },
       hooks: {
         hook(name: string, fn: (...args: unknown[]) => unknown) {
           hooks[name] ||= []
@@ -631,6 +632,38 @@ describe('content query cache nitro wiring', () => {
     }
 
     await expect(fireNitroConfigHooks(config)).rejects.toThrow('/__nuxt_content/docsUnhead/query')
+  })
+
+  it('disables runtime content integrity checks for production cloudflare-pages builds only', async () => {
+    const prodConfig: Record<string, unknown> = {
+      preset: 'cloudflare-pages',
+      runtimeConfig: {
+        content: { integrityCheck: true },
+      },
+      handlers: contentHandlers(),
+    }
+    await fireNitroConfigHooks(prodConfig, { dev: false })
+    expect((prodConfig.runtimeConfig as { content: { integrityCheck: boolean } }).content.integrityCheck).toBe(false)
+
+    const devConfig: Record<string, unknown> = {
+      preset: 'cloudflare-pages',
+      runtimeConfig: {
+        content: { integrityCheck: true },
+      },
+      handlers: contentHandlers(),
+    }
+    await fireNitroConfigHooks(devConfig, { dev: true })
+    expect((devConfig.runtimeConfig as { content: { integrityCheck: boolean } }).content.integrityCheck).toBe(true)
+
+    const prerenderConfig: Record<string, unknown> = {
+      preset: 'nitro-prerender',
+      runtimeConfig: {
+        content: { integrityCheck: true },
+      },
+      handlers: contentHandlers(),
+    }
+    await fireNitroConfigHooks(prerenderConfig, { dev: false })
+    expect((prerenderConfig.runtimeConfig as { content: { integrityCheck: boolean } }).content.integrityCheck).toBe(true)
   })
 })
 

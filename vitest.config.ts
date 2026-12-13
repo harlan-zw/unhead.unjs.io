@@ -30,7 +30,7 @@ export default defineConfig({
   test: {
     server: {
       deps: {
-        inline: [/\/nitro\//, /\/crossws\//, /\/@nuxt\/content\//],
+        inline: [/\/nitro\//, /\/crossws\//],
       },
     },
     exclude: [

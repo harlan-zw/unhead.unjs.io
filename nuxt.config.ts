@@ -106,6 +106,13 @@ export default defineNuxtConfig({
       })
       // addBuildPlugin(UnheadImportsPlugin({ sourcemap: true }))
       nuxt.hooks.hook('nitro:config', (config) => {
+        // deploy-cloudflare.yml syncs D1 via scripts/sync-nuxt-content-d1.mjs; runtime
+        // lazy imports share a cross-request promise on workerd and can wedge D1.
+        if (!nuxt.options.dev && config.preset === 'cloudflare-pages') {
+          const contentConfig = (config.runtimeConfig as { content?: { integrityCheck?: boolean } } | undefined)?.content
+          if (contentConfig)
+            contentConfig.integrityCheck = false
+        }
         // Wrap every collection query route for SQL rejection handling.
         // The wrapper caches only docs queries, including internal SSR dispatch.
         // Nuxt Content registers its handlers before this hook runs.
@@ -144,6 +151,11 @@ export default defineNuxtConfig({
         nitro.hooks.hook('build:before', (nitro) => {
           if (nitro.options.preset !== 'cloudflare-pages')
             return
+          if (!nitro.options.dev) {
+            const contentConfig = (nitro.options.runtimeConfig as { content?: { integrityCheck?: boolean } } | undefined)?.content
+            if (contentConfig)
+              contentConfig.integrityCheck = false
+          }
           // Content uses D1 on Pages. Keep its Node connector out of the Worker.
           nitro.options.alias['better-sqlite3'] = 'unenv/mock/empty'
           nitro.options.alias['db0/connectors/better-sqlite3'] = 'unenv/mock/empty'

@@ -2,7 +2,7 @@
 
 import type { D1RetryOptions } from './d1-retry'
 import { resolveCloudflareBindings } from '@harlan-zw/nuxt-cloudflare/bindings'
-import { wrapD1WithRetry } from './d1-retry'
+import { unwrapD1, wrapD1WithRetry } from './d1-retry'
 
 export interface RetryingCloudflareD1ConnectorOptions {
   bindingName?: string
@@ -23,20 +23,24 @@ interface StatementLike {
   get: (...params: unknown[]) => Promise<unknown>
 }
 
-function createStatement(resolveStatement: () => Promise<D1PreparedStatement>): StatementLike {
+function createStatement(
+  resolveReadStatement: () => Promise<D1PreparedStatement>,
+  resolveWriteStatement: () => Promise<D1PreparedStatement>,
+): StatementLike {
   async function all(...params: unknown[]) {
-    const statement = await resolveStatement()
+    const statement = await resolveReadStatement()
     const result = await statement.bind(...params).all()
     return result.results
   }
 
   async function run(...params: unknown[]) {
-    const statement = await resolveStatement()
+    // Writes are not retried automatically: D1 may have committed before a transport error.
+    const statement = await resolveWriteStatement()
     return statement.bind(...params).run()
   }
 
   async function get(...params: unknown[]) {
-    const statement = await resolveStatement()
+    const statement = await resolveReadStatement()
     return statement.bind(...params).first()
   }
 
@@ -52,10 +56,10 @@ function createStatement(resolveStatement: () => Promise<D1PreparedStatement>): 
   return { bind, all, run, get }
 }
 
-async function resolveD1Binding(bindingName: string, retry?: D1RetryOptions): Promise<D1Database> {
+async function resolveRawD1Binding(bindingName: string): Promise<D1Database> {
   const scoped = resolveCloudflareBindings<Record<string, unknown>>()?.[`${bindingName}`] as D1Database | undefined
   if (scoped)
-    return wrapD1WithRetry(scoped, retry)
+    return unwrapD1(scoped)
 
   // db0 0.4 resolves bindings via cloudflare:workers, bypassing the Pages Worker env wrapper.
   const { env } = await import('cloudflare:workers')
@@ -64,20 +68,24 @@ async function resolveD1Binding(bindingName: string, retry?: D1RetryOptions): Pr
   if (!binding)
     throw new Error(`[db0] [d1] binding \`${bindingName}\` not found`)
 
-  return wrapD1WithRetry(binding, retry)
+  return unwrapD1(binding)
 }
 
 export function createRetryingCloudflareD1Connector(options: RetryingCloudflareD1ConnectorOptions = {}) {
   const bindingName = options.bindingName || 'DB'
-  const getDB = () => resolveD1Binding(bindingName, options.retry)
+  const getRawDB = () => resolveRawD1Binding(bindingName)
+  const getReadDB = async () => wrapD1WithRetry(await getRawDB(), options.retry)
 
   return {
     name: 'cloudflare-d1',
     dialect: 'sqlite',
     capabilityOverrides: { transactions: false },
-    getInstance: () => getDB(),
-    exec: async (sql: string) => (await getDB()).exec(sql),
-    prepare: (sql: string) => createStatement(async () => (await getDB()).prepare(sql)),
+    getInstance: () => getRawDB(),
+    exec: async (sql: string) => (await getRawDB()).exec(sql),
+    prepare: (sql: string) => createStatement(
+      async () => (await getReadDB()).prepare(sql),
+      async () => (await getRawDB()).prepare(sql),
+    ),
   }
 }
 

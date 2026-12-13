@@ -2,6 +2,7 @@
 import { setCloudflareBindings } from '@harlan-zw/nuxt-cloudflare/bindings'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import cloudflareD1Connector, { createRetryingCloudflareD1Connector } from '../server/utils/cloudflare-d1-content-connector'
+import { wrapD1WithRetry } from '../server/utils/d1-retry'
 
 const workerEnv: Record<string, unknown> = {}
 
@@ -12,8 +13,9 @@ vi.mock('cloudflare:workers', () => ({
 }))
 
 const INTERNAL_ERROR = 'D1_ERROR: internal error; reference = e_fPYqxG_8526670ca3d144c6b18c9d63c5bd1f6b'
+const NETWORK_LOST = 'D1_ERROR: Network connection lost.'
 
-function createFlakyD1Binding(failuresBeforeSuccess = 1) {
+function createFlakyD1Binding(failuresBeforeSuccess = 1, writeError = NETWORK_LOST) {
   let allCalls = 0
   let firstCalls = 0
   let runCalls = 0
@@ -44,7 +46,7 @@ function createFlakyD1Binding(failuresBeforeSuccess = 1) {
         },
         async run() {
           if (++runCalls <= failuresBeforeSuccess)
-            throw new Error(INTERNAL_ERROR)
+            throw new Error(writeError)
           return {
             success: true,
             meta: { changes: 1 },
@@ -58,7 +60,7 @@ function createFlakyD1Binding(failuresBeforeSuccess = 1) {
     },
     async exec(sql: string) {
       if (++execCalls <= failuresBeforeSuccess)
-        throw new Error(INTERNAL_ERROR)
+        throw new Error(writeError)
       return { count: 1, duration: 1, sql }
     },
     async batch() {
@@ -89,7 +91,7 @@ afterEach(() => {
 })
 
 describe('retrying cloudflare D1 content connector', () => {
-  it('retries transient D1 internal errors through cloudflare:workers env binding', async () => {
+  it('retries transient D1 internal errors on read queries through cloudflare:workers env binding', async () => {
     const fixture = createFlakyD1Binding(1)
     workerEnv.DB = fixture.db
     const sleep = vi.fn(async () => {})
@@ -100,8 +102,6 @@ describe('retrying cloudflare D1 content connector', () => {
 
     const rows = await connector.prepare('SELECT path FROM _content_docs WHERE path = ?').bind('/docs/head').all()
     const row = await connector.prepare('SELECT path FROM _content_docs WHERE path = ?').bind('/docs/head').get()
-    const run = await connector.prepare('UPDATE _content_info SET ready = ?').bind(1).run()
-    const exec = await connector.exec('SELECT 1')
 
     expect(rows).toEqual([
       {
@@ -113,15 +113,38 @@ describe('retrying cloudflare D1 content connector', () => {
       sql: 'SELECT path FROM _content_docs WHERE path = ?',
       bound: ['/docs/head'],
     })
-    expect(run).toMatchObject({ success: true })
-    expect(exec).toMatchObject({ count: 1 })
     expect(fixture.counts()).toEqual({
       allCalls: 2,
       firstCalls: 2,
-      runCalls: 2,
-      execCalls: 2,
+      runCalls: 0,
+      execCalls: 0,
     })
-    expect(sleep).toHaveBeenCalledTimes(4)
+    expect(sleep).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not automatically retry writes even when the scoped Worker binding is retry-wrapped', async () => {
+    const fixture = createFlakyD1Binding(1)
+    const workerSleep = vi.fn(async () => {})
+    const connectorSleep = vi.fn(async () => {})
+    setCloudflareBindings({
+      DB: wrapD1WithRetry(fixture.db, { sleep: workerSleep }),
+    })
+    const connector = createRetryingCloudflareD1Connector({
+      bindingName: 'DB',
+      retry: { sleep: connectorSleep },
+    })
+
+    await expect(connector.prepare('DROP TABLE IF EXISTS _content_docs').run()).rejects.toThrow(NETWORK_LOST)
+    await expect(connector.exec('DROP TABLE IF EXISTS _content_docs')).rejects.toThrow(NETWORK_LOST)
+
+    expect(fixture.counts()).toEqual({
+      allCalls: 0,
+      firstCalls: 0,
+      runCalls: 1,
+      execCalls: 1,
+    })
+    expect(workerSleep).not.toHaveBeenCalled()
+    expect(connectorSleep).not.toHaveBeenCalled()
   })
 
   it('prefers the worker request-scoped bindings when populated', async () => {
