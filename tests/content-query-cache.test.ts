@@ -525,6 +525,100 @@ describe('content query cache', () => {
     await Promise.all(requests)
     expect(cache.put).toHaveBeenCalledTimes(100)
   })
+
+  it('rejects cacheable queries with 503 before D1 sync and caches only after readiness passes', async () => {
+    let ready = false
+    const isCollectionReady = vi.fn(async () => ready)
+    const original = vi.fn(async () => [
+      { path: '/docs/new-page' },
+    ])
+    const harness = createHarness({
+      isCollectionReady,
+      original,
+    })
+
+    await expect(harness.handler(createQueryEvent())).rejects.toMatchObject({ statusCode: 503 })
+    expect(original).not.toHaveBeenCalled()
+    expect(harness.cache.put).not.toHaveBeenCalled()
+
+    ready = true
+    const miss = await harness.handler(createQueryEvent())
+    expect(miss.headers.get('x-unhead-cache')).toBe('MISS')
+    expect(await miss.text()).toBe('[{"path":"/docs/new-page"}]')
+    expect(original).toHaveBeenCalledOnce()
+    await harness.settle()
+    expect(harness.cache.put).toHaveBeenCalledOnce()
+
+    // Warm fresh hits stay in the edge cache without re-checking D1 readiness.
+    isCollectionReady.mockClear()
+    const hit = await harness.handler(createQueryEvent())
+    expect(hit.headers.get('x-unhead-cache')).toBe('HIT')
+    expect(isCollectionReady).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    {
+      name: 'an uncached collection',
+      request: { path: `/__nuxt_content/learn/query?v=${CHECKSUM}` },
+    },
+    {
+      name: 'a no-cache docs request',
+      request: {
+        headers: { 'cache-control': 'no-cache' },
+      },
+    },
+    {
+      name: 'a stale caller checksum',
+      request: { path: `${QUERY_ROUTE}?v=checksum-old` },
+    },
+  ])('gates $name with 503 when D1 is not ready for the deployed checksum', async ({ request }) => {
+    const isCollectionReady = vi.fn(async () => false)
+    const original = vi.fn(async () => [
+      { path: '/docs/stale' },
+    ])
+    const { cache, handler } = createHarness({
+      isCollectionReady,
+      original,
+    })
+
+    await expect(handler(createQueryEvent(request))).rejects.toMatchObject({ statusCode: 503 })
+    expect(isCollectionReady).toHaveBeenCalledOnce()
+    expect(original).not.toHaveBeenCalled()
+    expect(cache.put).not.toHaveBeenCalled()
+  })
+
+  it('preserves a stale entry when D1 is not ready during background refresh', async () => {
+    const output = vi.spyOn(console, 'log').mockImplementation(() => {})
+    let ready = true
+    const isCollectionReady = vi.fn(async () => ready)
+    const original = vi.fn(async () => [
+      { path: '/docs/head', version: 1 },
+    ])
+    const harness = createHarness({
+      isCollectionReady,
+      original,
+    })
+
+    await harness.handler(createQueryEvent())
+    await harness.settle()
+    expect(harness.cache.put).toHaveBeenCalledOnce()
+
+    ready = false
+    harness.travelTo(DAY_MS + 1_000)
+    const stale = await harness.handler(createQueryEvent())
+    expect(stale.headers.get('x-unhead-cache')).toBe('STALE')
+    expect(await stale.text()).toBe('[{"path":"/docs/head","version":1}]')
+    await harness.settle()
+
+    expect(original).toHaveBeenCalledOnce()
+    expect(harness.cache.put).toHaveBeenCalledOnce()
+    const record = JSON.parse(String(output.mock.calls.at(-1)![0]))
+    expect(record).toMatchObject({
+      'cache.kind': 'content-query',
+      'cache.operation': 'refresh',
+      'cache.outcome': 'failed',
+    })
+  })
 })
 
 describe('content query cache nitro wiring', () => {

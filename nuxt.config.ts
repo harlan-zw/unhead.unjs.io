@@ -108,6 +108,8 @@ export default defineNuxtConfig({
       nuxt.hooks.hook('nitro:config', (config) => {
         // deploy-cloudflare.yml syncs D1 via scripts/sync-nuxt-content-d1.mjs; runtime
         // lazy imports share a cross-request promise on workerd and can wedge D1.
+        // server/handlers/content-query-cache.ts gates queries and cache fills on D1
+        // readiness for the deployed checksum before allowing any query through.
         if (!nuxt.options.dev && config.preset === 'cloudflare-pages') {
           const contentConfig = (config.runtimeConfig as { content?: { integrityCheck?: boolean } } | undefined)?.content
           if (contentConfig)
