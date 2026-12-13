@@ -168,4 +168,16 @@ describe('d1 retry wrapper', () => {
     expect(rawDatabase.exec).toHaveBeenCalledTimes(2)
     expect(sleep).toHaveBeenCalledTimes(1)
   })
+
+  it('does not multiply retries when wrapping an already-wrapped database', async () => {
+    const statement = createStatement([
+      () => { throw new Error('D1_ERROR: internal error; reference = e_test') },
+    ])
+    const sleep = vi.fn(async () => {})
+    const once = wrapD1WithRetry(createDatabase(statement) as unknown as D1Database, { sleep, maxRetries: 2 })
+    const twice = wrapD1WithRetry(once, { sleep, maxRetries: 2 })
+
+    await expect(twice.prepare('SELECT 1').bind().all()).rejects.toThrow('D1_ERROR: internal error')
+    expect(statement.all).toHaveBeenCalledTimes(3)
+  })
 })

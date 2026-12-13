@@ -216,6 +216,39 @@ describe('content query cache', () => {
     expect(cache.put).toHaveBeenCalledOnce()
   })
 
+  it('recovers when a coalesced fill fails because its owning request ended', async () => {
+    let rejectFirst!: (error: Error) => void
+    const firstPending = new Promise<unknown>((_resolve, reject) => {
+      rejectFirst = reject
+    })
+    const original = vi.fn()
+      .mockReturnValueOnce(firstPending)
+      .mockResolvedValueOnce([
+        { path: '/docs/recovered' },
+      ])
+    const { handler } = createHarness({ original })
+
+    const first = handler(createQueryEvent())
+    await vi.waitFor(() => expect(original).toHaveBeenCalledOnce())
+    const second = handler(createQueryEvent())
+    await vi.waitFor(() => expect(original).toHaveBeenCalledOnce())
+    // Let the second caller finish cache.match and attach to activeFills.
+    await new Promise(resolve => setTimeout(resolve, 10))
+    expect(original).toHaveBeenCalledOnce()
+
+    const endedError = new Error('This promise was created by a request that has since ended, so it can never settle.')
+    const firstRejection = expect(first).rejects.toBe(endedError)
+    rejectFirst(endedError)
+
+    await firstRejection
+    const recovered = await second
+    expect(recovered.status).toBe(200)
+    expect(await recovered.json()).toEqual([
+      { path: '/docs/recovered' },
+    ])
+    expect(original).toHaveBeenCalledTimes(2)
+  })
+
   it.each([
     'info',
     'learn',

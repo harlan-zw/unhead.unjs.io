@@ -1,0 +1,36 @@
+diff --git a/dist/runtime/internal/database.server.js b/dist/runtime/internal/database.server.js
+--- a/dist/runtime/internal/database.server.js
++++ b/dist/runtime/internal/database.server.js
+@@ -50,23 +50,17 @@
+   };
+ }
+ const checkDatabaseIntegrity = /* @__PURE__ */ new Map();
+-const integrityCheckPromise = /* @__PURE__ */ new Map();
+ export async function checkAndImportDatabaseIntegrity(event, collection, config) {
+-  if (checkDatabaseIntegrity.get(collection) !== false) {
+-    checkDatabaseIntegrity.set(collection, false);
+-    if (!integrityCheckPromise.has(collection)) {
+-      const _integrityCheck = _checkAndImportDatabaseIntegrity(event, collection, checksums[collection], checksumsStructure[collection], config).then((isValid) => {
+-        checkDatabaseIntegrity.set(collection, !isValid);
+-      }).catch((error) => {
+-        console.error("Database integrity check failed", error);
+-        checkDatabaseIntegrity.set(collection, true);
+-        integrityCheckPromise.delete(collection);
+-      });
+-      integrityCheckPromise.set(collection, _integrityCheck);
+-    }
++  // Never share a request-created promise across Cloudflare Worker requests.
++  if (checkDatabaseIntegrity.get(collection) === false) {
++    return;
+   }
+-  if (integrityCheckPromise.has(collection)) {
+-    await integrityCheckPromise.get(collection);
++  try {
++    const isValid = await _checkAndImportDatabaseIntegrity(event, collection, checksums[collection], checksumsStructure[collection], config);
++    checkDatabaseIntegrity.set(collection, !isValid);
++  } catch (error) {
++    console.error("Database integrity check failed", error);
++    checkDatabaseIntegrity.set(collection, true);
+   }
+ }
+ async function _checkAndImportDatabaseIntegrity(event, collection, integrityVersion, structureIntegrityVersion, config) {

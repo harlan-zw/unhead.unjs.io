@@ -54,7 +54,12 @@ async function retryTransient<T>(run: () => Promise<T>, options: ResolvedD1Retry
   }
 }
 
+const wrappedDatabases = new WeakSet<object>()
+
 export function wrapD1WithRetry<DB extends D1Database>(db: DB, options: D1RetryOptions = {}): DB {
+  if (wrappedDatabases.has(db))
+    return db
+
   const config: ResolvedD1RetryOptions = {
     ...defaultRetryOptions,
     ...options,
@@ -110,7 +115,7 @@ export function wrapD1WithRetry<DB extends D1Database>(db: DB, options: D1RetryO
     })
   }
 
-  return new Proxy(Object.create(db), {
+  const proxy = new Proxy(Object.create(db), {
     get(_target, property) {
       switch (property) {
         case 'prepare':
@@ -128,4 +133,6 @@ export function wrapD1WithRetry<DB extends D1Database>(db: DB, options: D1RetryO
       }
     },
   }) as DB
+  wrappedDatabases.add(proxy)
+  return proxy
 }

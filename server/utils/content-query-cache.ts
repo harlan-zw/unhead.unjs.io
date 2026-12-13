@@ -6,6 +6,8 @@ export const CONTENT_QUERY_CACHE_NAME = 'unhead:content-queries:v1'
 
 // Nuxt Content's `assertSafeQuery` starts every refusal of client SQL with this.
 const INVALID_QUERY_PREFIX = 'Invalid query:'
+// Cloudflare workerd throws this when awaiting a promise created by an ended request.
+const CROSS_REQUEST_PROMISE_RE = /promise was created by a request that has since ended/i
 
 const CACHE_SCHEMA_VERSION = 'v1'
 const CACHE_KEY_ORIGIN = 'https://content-query.cache.unhead.internal'
@@ -215,9 +217,27 @@ function runCoalescedFill(
 ): Promise<FillOutcome> {
   const identityKey = cacheKey.url
   const existing = activeFills.get(identityKey)
-  if (existing)
-    return existing
+  if (existing) {
+    return existing.catch((error) => {
+      if (!(error instanceof Error) || !CROSS_REQUEST_PROMISE_RE.test(error.message))
+        throw error
+      if (activeFills.get(identityKey) === existing)
+        activeFills.delete(identityKey)
+      return startCoalescedFill(identityKey, cacheKey, cache, event, options, now)
+    })
+  }
 
+  return startCoalescedFill(identityKey, cacheKey, cache, event, options, now)
+}
+
+function startCoalescedFill(
+  identityKey: string,
+  cacheKey: Request,
+  cache: ContentQueryCacheAdapter,
+  event: H3Event,
+  options: ContentQueryCacheHandlerOptions,
+  now: () => number,
+): Promise<FillOutcome> {
   // Bound exceeded: delegate without caching and without coalescing, so a
   // burst of distinct queries cannot grow the map without limit.
   if (activeFills.size >= MAX_CONCURRENT_FILLS)
@@ -236,7 +256,8 @@ function runCoalescedFill(
   })()
 
   const tracked = fill.finally(() => {
-    activeFills.delete(identityKey)
+    if (activeFills.get(identityKey) === tracked)
+      activeFills.delete(identityKey)
   })
   // Coalesced callers hold the only references to `tracked`, so every failure
   // is already surfaced through it. Marking the underlying fill as handled

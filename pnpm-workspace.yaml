@@ -171,6 +171,7 @@ overrides:
 
 patchedDependencies:
   '@harlan-zw/nuxt-wide-events@0.2.0': patches/@harlan-zw__nuxt-wide-events@0.2.0.patch
+  '@nuxt/content@3.17.0': patches/@nuxt__content@3.17.0.patch
   '@nuxtjs/mdc@0.23.4': patches/@nuxtjs__mdc@0.23.4.patch
   '@vueuse/core@14.4.0': patches/@vueuse__core@14.4.0.patch
 
