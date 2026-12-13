@@ -36,8 +36,13 @@ vi.mock('nitro/app', () => ({
     },
   }),
 }))
+let runtimeConfig: Record<string, unknown> = { checkinDeployment: 'runtime-regression' }
+
 vi.mock('#content/manifest', () => ({
-  checksums: { docsUnhead: 'current-checksum' },
+  checksums: {
+    docsUnhead: 'current-checksum',
+    docsUnheadV2: 'v2-checksum',
+  },
 }))
 vi.mock('#unhead-content-query-original', () => ({
   default: async () => [
@@ -45,7 +50,7 @@ vi.mock('#unhead-content-query-original', () => ({
   ],
 }))
 vi.mock('nuxt/server', () => ({
-  useRuntimeConfig: () => ({ checkinDeployment: 'runtime-regression' }),
+  useRuntimeConfig: () => runtimeConfig,
 }))
 
 const app = new H3()
@@ -54,6 +59,7 @@ app.post('/api/feedback-thumbs', thumbsHandler)
 app.post('/api/tools/track', trackHandler)
 app.get('/api/tools/fetch-head', fetchHeadHandler)
 app.post('/__nuxt_content/docsUnhead/query', queryHandler)
+app.post('/__nuxt_content/docsUnheadV2/query', queryHandler)
 
 function executionContext() {
   const pending: Promise<unknown>[] = []
@@ -105,6 +111,7 @@ function feedbackDatabase() {
 }
 
 afterEach(() => {
+  runtimeConfig = { checkinDeployment: 'runtime-regression' }
   vi.unstubAllGlobals()
 })
 
@@ -325,5 +332,83 @@ describe('pages request runtime', () => {
     ])
     await context.settle()
     expect((await dispatch()).headers.get('x-unhead-cache')).toBe('HIT')
+  })
+
+  it('gates docs queries and cache fills with 503 until D1 syncs the deployed checksum', async () => {
+    runtimeConfig = {
+      checkinDeployment: 'runtime-regression',
+      content: {
+        integrityCheck: false,
+        database: { bindingName: 'DB' },
+      },
+    }
+    const sqlite = new DatabaseSync(':memory:')
+    sqlite.exec(`
+      CREATE TABLE _content_info (
+        id TEXT PRIMARY KEY,
+        ready BOOLEAN,
+        structureVersion TEXT,
+        version TEXT
+      );
+      INSERT INTO _content_info VALUES ('checksum_docsUnheadV2', 1, 'struct-1', 'old-checksum');
+    `)
+    const db = {
+      prepare(sql: string) {
+        const statement = sqlite.prepare(sql)
+        return {
+          bind(...values: SQLInputValue[]) {
+            return {
+              async first() {
+                return statement.get(...values) ?? null
+              },
+            }
+          },
+        }
+      },
+    } as unknown as D1Database
+    const entries = new Map<string, Response>()
+    vi.stubGlobal('caches', {
+      open: async () => ({
+        match: async (key: Request) => entries.get(key.url)?.clone(),
+        put: async (key: Request, response: Response) => { entries.set(key.url, response.clone()) },
+      }),
+    })
+    const context = executionContext()
+    const dispatch = () => worker.fetch(new Request('https://unhead.unjs.io/__nuxt_content/docsUnheadV2/query?v=v2-checksum', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ sql: 'SELECT * FROM _content_docsUnheadV2' }),
+    }), { DB: db } as unknown as Cloudflare.Env, context.context)
+
+    try {
+      const beforeSync = await dispatch()
+      expect(beforeSync.status).toBe(503)
+      await context.settle()
+      expect(entries.size).toBe(0)
+
+      sqlite.exec(`
+        DELETE FROM _content_info WHERE id = 'checksum_docsUnheadV2';
+        INSERT INTO _content_info VALUES ('checksum_docsUnheadV2', 0, 'struct-1', 'v2-checksum');
+      `)
+      const midSync = await dispatch()
+      expect(midSync.status).toBe(503)
+      await context.settle()
+      expect(entries.size).toBe(0)
+
+      sqlite.exec(`UPDATE _content_info SET ready = 1 WHERE id = 'checksum_docsUnheadV2';`)
+      const miss = await dispatch()
+      expect(miss.status).toBe(200)
+      expect(miss.headers.get('x-unhead-cache')).toBe('MISS')
+      await context.settle()
+      expect(entries.size).toBe(1)
+
+      const hit = await dispatch()
+      expect(hit.status).toBe(200)
+      expect(hit.headers.get('x-unhead-cache')).toBe('HIT')
+    }
+    finally {
+      await context.settle()
+      sqlite.close()
+    }
   })
 })

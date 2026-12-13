@@ -216,6 +216,50 @@ describe('content query cache', () => {
     expect(cache.put).toHaveBeenCalledOnce()
   })
 
+  it('recovers when a coalesced fill fails because its owning request ended', async () => {
+    let rejectFirst!: (error: Error) => void
+    const firstPending = new Promise<unknown>((_resolve, reject) => {
+      rejectFirst = reject
+    })
+    let resolveReplacement!: (value: unknown) => void
+    const replacementPending = new Promise<unknown>((resolve) => {
+      resolveReplacement = resolve
+    })
+    const original = vi.fn()
+      .mockReturnValueOnce(firstPending)
+      .mockReturnValueOnce(replacementPending)
+    const { handler } = createHarness({ original })
+
+    const first = handler(createQueryEvent())
+    await vi.waitFor(() => expect(original).toHaveBeenCalledOnce())
+    const second = handler(createQueryEvent())
+    const third = handler(createQueryEvent())
+    // Let both waiting callers finish cache.match and attach to activeFills.
+    await new Promise(resolve => setTimeout(resolve, 10))
+    expect(original).toHaveBeenCalledOnce()
+
+    const endedError = new Error('This promise was created by a request that has since ended, so it can never settle.')
+    const firstRejection = expect(first).rejects.toBe(endedError)
+    rejectFirst(endedError)
+
+    await firstRejection
+    await vi.waitFor(() => expect(original).toHaveBeenCalledTimes(2))
+    resolveReplacement([
+      { path: '/docs/recovered' },
+    ])
+
+    const [recoveredSecond, recoveredThird] = await Promise.all([second, third])
+    expect(recoveredSecond.status).toBe(200)
+    expect(recoveredThird.status).toBe(200)
+    expect(await recoveredSecond.json()).toEqual([
+      { path: '/docs/recovered' },
+    ])
+    expect(await recoveredThird.json()).toEqual([
+      { path: '/docs/recovered' },
+    ])
+    expect(original).toHaveBeenCalledTimes(2)
+  })
+
   it.each([
     'info',
     'learn',
@@ -481,13 +525,108 @@ describe('content query cache', () => {
     await Promise.all(requests)
     expect(cache.put).toHaveBeenCalledTimes(100)
   })
+
+  it('rejects cacheable queries with 503 before D1 sync and caches only after readiness passes', async () => {
+    let ready = false
+    const isCollectionReady = vi.fn(async () => ready)
+    const original = vi.fn(async () => [
+      { path: '/docs/new-page' },
+    ])
+    const harness = createHarness({
+      isCollectionReady,
+      original,
+    })
+
+    await expect(harness.handler(createQueryEvent())).rejects.toMatchObject({ statusCode: 503 })
+    expect(original).not.toHaveBeenCalled()
+    expect(harness.cache.put).not.toHaveBeenCalled()
+
+    ready = true
+    const miss = await harness.handler(createQueryEvent())
+    expect(miss.headers.get('x-unhead-cache')).toBe('MISS')
+    expect(await miss.text()).toBe('[{"path":"/docs/new-page"}]')
+    expect(original).toHaveBeenCalledOnce()
+    await harness.settle()
+    expect(harness.cache.put).toHaveBeenCalledOnce()
+
+    // Warm fresh hits stay in the edge cache without re-checking D1 readiness.
+    isCollectionReady.mockClear()
+    const hit = await harness.handler(createQueryEvent())
+    expect(hit.headers.get('x-unhead-cache')).toBe('HIT')
+    expect(isCollectionReady).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    {
+      name: 'an uncached collection',
+      request: { path: `/__nuxt_content/learn/query?v=${CHECKSUM}` },
+    },
+    {
+      name: 'a no-cache docs request',
+      request: {
+        headers: { 'cache-control': 'no-cache' },
+      },
+    },
+    {
+      name: 'a stale caller checksum',
+      request: { path: `${QUERY_ROUTE}?v=checksum-old` },
+    },
+  ])('gates $name with 503 when D1 is not ready for the deployed checksum', async ({ request }) => {
+    const isCollectionReady = vi.fn(async () => false)
+    const original = vi.fn(async () => [
+      { path: '/docs/stale' },
+    ])
+    const { cache, handler } = createHarness({
+      isCollectionReady,
+      original,
+    })
+
+    await expect(handler(createQueryEvent(request))).rejects.toMatchObject({ statusCode: 503 })
+    expect(isCollectionReady).toHaveBeenCalledOnce()
+    expect(original).not.toHaveBeenCalled()
+    expect(cache.put).not.toHaveBeenCalled()
+  })
+
+  it('preserves a stale entry when D1 is not ready during background refresh', async () => {
+    const output = vi.spyOn(console, 'log').mockImplementation(() => {})
+    let ready = true
+    const isCollectionReady = vi.fn(async () => ready)
+    const original = vi.fn(async () => [
+      { path: '/docs/head', version: 1 },
+    ])
+    const harness = createHarness({
+      isCollectionReady,
+      original,
+    })
+
+    await harness.handler(createQueryEvent())
+    await harness.settle()
+    expect(harness.cache.put).toHaveBeenCalledOnce()
+
+    ready = false
+    harness.travelTo(DAY_MS + 1_000)
+    const stale = await harness.handler(createQueryEvent())
+    expect(stale.headers.get('x-unhead-cache')).toBe('STALE')
+    expect(await stale.text()).toBe('[{"path":"/docs/head","version":1}]')
+    await harness.settle()
+
+    expect(original).toHaveBeenCalledOnce()
+    expect(harness.cache.put).toHaveBeenCalledOnce()
+    const record = JSON.parse(String(output.mock.calls.at(-1)![0]))
+    expect(record).toMatchObject({
+      'cache.kind': 'content-query',
+      'cache.operation': 'refresh',
+      'cache.outcome': 'failed',
+    })
+  })
 })
 
 describe('content query cache nitro wiring', () => {
-  async function fireNitroConfigHooks(config: Record<string, unknown>) {
+  async function fireNitroConfigHooks(config: Record<string, unknown>, options: { dev?: boolean } = {}) {
     const { default: nuxtConfig } = await import('../nuxt.config')
     const hooks: Record<string, ((...args: unknown[]) => unknown)[]> = {}
     const fakeNuxt = {
+      options: { dev: options.dev ?? false },
       hooks: {
         hook(name: string, fn: (...args: unknown[]) => unknown) {
           hooks[name] ||= []
@@ -587,6 +726,38 @@ describe('content query cache nitro wiring', () => {
     }
 
     await expect(fireNitroConfigHooks(config)).rejects.toThrow('/__nuxt_content/docsUnhead/query')
+  })
+
+  it('disables runtime content integrity checks for production cloudflare-pages builds only', async () => {
+    const prodConfig: Record<string, unknown> = {
+      preset: 'cloudflare-pages',
+      runtimeConfig: {
+        content: { integrityCheck: true },
+      },
+      handlers: contentHandlers(),
+    }
+    await fireNitroConfigHooks(prodConfig, { dev: false })
+    expect((prodConfig.runtimeConfig as { content: { integrityCheck: boolean } }).content.integrityCheck).toBe(false)
+
+    const devConfig: Record<string, unknown> = {
+      preset: 'cloudflare-pages',
+      runtimeConfig: {
+        content: { integrityCheck: true },
+      },
+      handlers: contentHandlers(),
+    }
+    await fireNitroConfigHooks(devConfig, { dev: true })
+    expect((devConfig.runtimeConfig as { content: { integrityCheck: boolean } }).content.integrityCheck).toBe(true)
+
+    const prerenderConfig: Record<string, unknown> = {
+      preset: 'nitro-prerender',
+      runtimeConfig: {
+        content: { integrityCheck: true },
+      },
+      handlers: contentHandlers(),
+    }
+    await fireNitroConfigHooks(prerenderConfig, { dev: false })
+    expect((prerenderConfig.runtimeConfig as { content: { integrityCheck: boolean } }).content.integrityCheck).toBe(true)
   })
 })
 

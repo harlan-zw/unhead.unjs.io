@@ -6,6 +6,8 @@ export const CONTENT_QUERY_CACHE_NAME = 'unhead:content-queries:v1'
 
 // Nuxt Content's `assertSafeQuery` starts every refusal of client SQL with this.
 const INVALID_QUERY_PREFIX = 'Invalid query:'
+// Cloudflare workerd throws this when awaiting a promise created by an ended request.
+const CROSS_REQUEST_PROMISE_RE = /promise was created by a request that has since ended/i
 
 const CACHE_SCHEMA_VERSION = 'v1'
 const CACHE_KEY_ORIGIN = 'https://content-query.cache.unhead.internal'
@@ -61,6 +63,11 @@ export interface ContentQueryCacheHandlerOptions {
   original: (event: H3Event) => Promise<unknown>
   /** The build-generated content checksum for a collection, from `#content/manifest`. */
   resolveChecksum: (collection: string) => string | undefined
+  /**
+   * Verifies that the backing database has finished syncing the deployed checksum
+   * before serving uncached queries or filling the query cache.
+   */
+  isCollectionReady?: (event: H3Event, collection: string, checksum: string) => Promise<boolean>
   /** The deployed build identity; a new deployment must start a new key namespace. */
   resolveDeployment: (event: H3Event) => string
   /** Resolves the Cloudflare Cache adapter, or undefined when the runtime has none. */
@@ -84,20 +91,20 @@ export function createCachedContentQueryHandler(handlerOptions: ContentQueryCach
 
     const requestUrl = getRequestURL(event)
     const collection = requestUrl.pathname.split('/')[2] || ''
+    const checksum = options.resolveChecksum(collection)
     if (!options.cacheCollections.includes(collection))
-      return serveUncached(event, options)
+      return serveGatedUncached(event, collection, checksum, options)
 
     const eligibility = await parseContentQueryEligibility(event)
     if (eligibility.tag === 'ineligible')
-      return serveUncached(event, options)
+      return serveGatedUncached(event, collection, checksum, options)
 
-    const checksum = options.resolveChecksum(collection)
     const deployment = options.resolveDeployment(event)
     if (!collection || !checksum || !deployment || eligibility.callerChecksum !== checksum)
-      return serveUncached(event, options)
+      return serveGatedUncached(event, collection, checksum, options)
 
     if (requiresFreshResponse(event))
-      return serveUncached(event, options)
+      return serveGatedUncached(event, collection, checksum, options)
 
     let cache: ContentQueryCacheAdapter | undefined
     try {
@@ -105,10 +112,10 @@ export function createCachedContentQueryHandler(handlerOptions: ContentQueryCach
     }
     catch {
       logContentQueryCacheError('open')
-      return serveUncached(event, options)
+      return serveGatedUncached(event, collection, checksum, options)
     }
     if (!cache)
-      return serveUncached(event, options)
+      return serveGatedUncached(event, collection, checksum, options)
 
     const identity: ContentQueryCacheIdentity = {
       collection,
@@ -125,7 +132,7 @@ export function createCachedContentQueryHandler(handlerOptions: ContentQueryCach
     }
     catch {
       logContentQueryCacheError('match')
-      return serveUncached(event, options)
+      return serveGatedUncached(event, collection, checksum, options)
     }
 
     if (cached) {
@@ -136,13 +143,15 @@ export function createCachedContentQueryHandler(handlerOptions: ContentQueryCach
       if (age <= FRESH_MAX_AGE_SECONDS + STALE_MAX_AGE_SECONDS) {
         options.waitUntil(
           event,
-          runCoalescedFill(identity, cacheKey, cache, event, options, now)
+          ensureCollectionReady(event, collection, checksum, options)
+            .then(() => runCoalescedFill(identity, cacheKey, cache, event, options, now))
             .catch(() => logContentQueryCacheError('refresh')),
         )
         return restoreCachedResponse(cached, 'STALE')
       }
     }
 
+    await ensureCollectionReady(event, collection, checksum, options)
     const outcome = await runCoalescedFill(identity, cacheKey, cache, event, options, now)
     return buildJsonResponse(outcome.body, 'MISS')
   })
@@ -200,6 +209,34 @@ function requiresFreshResponse(event: H3Event): boolean {
   return /(?:^|,)\s*(?:no-cache|no-store)\b/i.test(cacheControl)
 }
 
+async function ensureCollectionReady(
+  event: H3Event,
+  collection: string,
+  checksum: string | undefined,
+  options: ContentQueryCacheHandlerOptions,
+): Promise<void> {
+  if (!options.isCollectionReady || !collection || !checksum)
+    return
+  const ready = await options.isCollectionReady(event, collection, checksum)
+  if (!ready) {
+    throw createError({
+      statusCode: 503,
+      statusMessage: 'Service Unavailable',
+      message: `Content collection "${collection}" is not ready for checksum ${checksum}`,
+    })
+  }
+}
+
+async function serveGatedUncached(
+  event: H3Event,
+  collection: string,
+  checksum: string | undefined,
+  options: ContentQueryCacheHandlerOptions,
+): Promise<Response> {
+  await ensureCollectionReady(event, collection, checksum, options)
+  return serveUncached(event, options)
+}
+
 async function serveUncached(event: H3Event, options: ContentQueryCacheHandlerOptions): Promise<Response> {
   const value = await options.original(event)
   return buildJsonResponse(JSON.stringify(value), 'BYPASS')
@@ -215,9 +252,31 @@ function runCoalescedFill(
 ): Promise<FillOutcome> {
   const identityKey = cacheKey.url
   const existing = activeFills.get(identityKey)
-  if (existing)
-    return existing
+  if (existing) {
+    return existing.catch((error) => {
+      if (!(error instanceof Error) || !CROSS_REQUEST_PROMISE_RE.test(error.message))
+        throw error
+      if (activeFills.get(identityKey) === existing)
+        activeFills.delete(identityKey)
+      // Recheck after eviction so multiple woken waiters share one replacement fill.
+      const replacement = activeFills.get(identityKey)
+      if (replacement)
+        return replacement
+      return startCoalescedFill(identityKey, cacheKey, cache, event, options, now)
+    })
+  }
 
+  return startCoalescedFill(identityKey, cacheKey, cache, event, options, now)
+}
+
+function startCoalescedFill(
+  identityKey: string,
+  cacheKey: Request,
+  cache: ContentQueryCacheAdapter,
+  event: H3Event,
+  options: ContentQueryCacheHandlerOptions,
+  now: () => number,
+): Promise<FillOutcome> {
   // Bound exceeded: delegate without caching and without coalescing, so a
   // burst of distinct queries cannot grow the map without limit.
   if (activeFills.size >= MAX_CONCURRENT_FILLS)
@@ -236,7 +295,8 @@ function runCoalescedFill(
   })()
 
   const tracked = fill.finally(() => {
-    activeFills.delete(identityKey)
+    if (activeFills.get(identityKey) === tracked)
+      activeFills.delete(identityKey)
   })
   // Coalesced callers hold the only references to `tracked`, so every failure
   // is already surfaced through it. Marking the underlying fill as handled
