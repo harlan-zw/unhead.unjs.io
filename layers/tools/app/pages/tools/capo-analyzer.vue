@@ -43,6 +43,36 @@ const { copy, copied } = useClipboard()
 
 const inputTab = ref('paste')
 
+function sanitizeFeedbackUrl(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed)
+    return null
+  try {
+    const parsed = new URL(trimmed.includes('://')
+      ? trimmed
+      : `https://${trimmed}`)
+    return `${parsed.origin}${parsed.pathname}`.slice(0, 300)
+  }
+  catch {
+    return trimmed.split(/[?#]/)[0]?.slice(0, 300) || null
+  }
+}
+
+const feedbackContext = computed(() => ({
+  inputTab: inputTab.value,
+  framework: framework.value,
+  hasError: Boolean(error.value),
+  error: error.value
+    ? error.value.slice(0, 200)
+    : null,
+  url: sanitizeFeedbackUrl(url.value),
+  tagCount: analyzedTags.value.length,
+  issueCount: issues.value.length,
+  score: hasAnyValue.value
+    ? score.value
+    : null,
+}))
+
 const scoreColor = computed(() => {
   if (score.value >= 80)
     return 'text-success'
@@ -582,7 +612,7 @@ function formatTagPreview(tag: { tag: string, attributes: Record<string, string>
 
       <RelatedTools />
 
-      <ToolFeedback tool-id="capo-analyzer" />
+      <ToolFeedback tool-id="capo-analyzer" :context="feedbackContext" />
     </div>
   </ToolPageLayout>
 </template>

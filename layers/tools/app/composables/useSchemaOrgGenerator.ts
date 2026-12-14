@@ -1,3 +1,5 @@
+import { computed, reactive } from 'vue'
+
 export type SchemaType
   = | 'Article'
     | 'BlogPosting'
@@ -1001,7 +1003,7 @@ export function useSchemaOrgGenerator() {
   })
 
   const hasAnyValue = computed(() => {
-    return Object.values(state.fields).some(v => v && v.trim())
+    return Object.values(state.fields).some(v => Boolean(String(v ?? '').trim()))
   })
 
   function generateJsonLd(): Record<string, unknown> {

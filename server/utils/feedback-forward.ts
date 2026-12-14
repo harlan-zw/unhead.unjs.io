@@ -2,7 +2,7 @@ import { parseURL } from 'ufo'
 
 const SITE_ORIGIN = 'https://unhead.unjs.io'
 const SITE_HOST = 'unhead.unjs.io'
-const LeadingSlashPattern = /^\/+/
+const EdgeSlashesPattern = /^\/+|\/+$/g
 const RepeatedCharPattern = /^(.)\1+$/
 const WhitespacePattern = /\s+/
 const FORWARD_TIMEOUT_MS = 5_000
@@ -10,6 +10,7 @@ const FORWARD_TIMEOUT_MS = 5_000
 export interface ResolvedFeedbackPath {
   storagePath: string
   canonicalPath: string
+  legacyPath: string
 }
 
 export interface ForwardFeedbackAlertInput {
@@ -17,6 +18,7 @@ export interface ForwardFeedbackAlertInput {
   comment: string
   path: string
   toolId?: string
+  reason?: string
   context?: Record<string, unknown>
 }
 
@@ -45,41 +47,32 @@ export function isQualityComment(comment?: string | null): boolean {
   return words.length >= 2 || t.length >= 20
 }
 
+function normalizePathname(raw: string): ResolvedFeedbackPath {
+  const pathname = parseURL(raw).pathname || ''
+  const trimmed = pathname.replace(EdgeSlashesPattern, '').slice(0, 499)
+  const canonicalPath = trimmed
+    ? `/${trimmed}`
+    : '/'
+  return {
+    storagePath: canonicalPath,
+    canonicalPath,
+    legacyPath: trimmed,
+  }
+}
+
 export function resolveFeedbackPath(input: {
   path?: string
   toolId?: string
   referer?: string
 }): ResolvedFeedbackPath {
   const rawPath = input.path?.trim()
-  if (rawPath) {
-    const pathname = parseURL(rawPath).pathname || ''
-    const trimmed = pathname.replace(LeadingSlashPattern, '').slice(0, 500)
-    const canonicalPath = trimmed
-      ? `/${trimmed}`.slice(0, 500)
-      : '/'
-    const isToolPath = trimmed.startsWith('tools/')
-    return {
-      storagePath: isToolPath ? canonicalPath : trimmed,
-      canonicalPath,
-    }
-  }
+  if (rawPath)
+    return normalizePathname(rawPath)
 
-  if (input.toolId) {
-    const toolPath = `/tools/${input.toolId}`.slice(0, 500)
-    return {
-      storagePath: toolPath,
-      canonicalPath: toolPath,
-    }
-  }
+  if (input.toolId)
+    return normalizePathname(`/tools/${input.toolId}`)
 
-  const referrerPathname = parseURL(input.referer || '').pathname || ''
-  const trimmed = referrerPathname.replace(LeadingSlashPattern, '').slice(0, 500)
-  return {
-    storagePath: trimmed,
-    canonicalPath: trimmed
-      ? `/${trimmed}`.slice(0, 500)
-      : '/',
-  }
+  return normalizePathname(input.referer || '')
 }
 
 export async function forwardFeedbackAlert(
@@ -107,6 +100,9 @@ export async function forwardFeedbackAlert(
       path: canonicalPath,
       ...(input.toolId
         ? { toolId: input.toolId }
+        : {}),
+      ...(input.reason
+        ? { reason: input.reason }
         : {}),
     },
   }

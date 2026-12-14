@@ -1,8 +1,8 @@
 <script lang="ts" setup>
-import type { CommentFeedbackSchemaOutput, ThumbsFeedbackResponse } from '~~/types/schemas'
+import type { CommentFeedbackSchemaOutput, FeedbackReason, ThumbsFeedbackResponse } from '~~/types/schemas'
 import type { FormSubmitEvent } from '#ui/types'
 import { useSessionStorage } from '@vueuse/core'
-import { CommentFeedbackSchema } from '~~/types/schemas'
+import { CommentFeedbackSchema, TOOL_FEEDBACK_REASONS } from '~~/types/schemas'
 
 const { toolId, context } = defineProps<{
   toolId: string
@@ -15,6 +15,8 @@ const hidden = useSessionStorage(() => `tool-feedback-hidden:${toolId}`, false, 
 
 const thumbSubmissionStatus = ref<false | 'loading' | 'submitted'>(false)
 const commentSubmissionStatus = ref<false | 'loading' | 'submitted'>(false)
+const reasonStatus = ref<false | 'saving' | 'saved'>(false)
+const selectedReason = ref<FeedbackReason>()
 
 const toast = useToast()
 const thumbsResponse = ref<ThumbsFeedbackResponse>()
@@ -59,6 +61,48 @@ function thumbs(vote: 'up' | 'down') {
     })
 }
 
+async function selectReason(reason: FeedbackReason) {
+  const previousReason = selectedReason.value
+  const previousStatus = reasonStatus.value
+  if (previousReason === reason && previousStatus === 'saved')
+    return
+
+  selectedReason.value = reason
+  reasonStatus.value = 'saving'
+
+  const feedbackId = thumbsResponse.value?.feedbackId
+  if (!feedbackId) {
+    reasonStatus.value = 'saved'
+    return
+  }
+
+  try {
+    thumbsResponse.value = await $fetch<ThumbsFeedbackResponse>('/api/feedback-thumbs', {
+      method: 'POST',
+      body: {
+        thumbs: 'down',
+        toolId,
+        path: route.path,
+        feedbackId,
+        reason,
+        context,
+      },
+    })
+    reasonStatus.value = 'saved'
+  }
+  catch (error: unknown) {
+    selectedReason.value = previousReason
+    reasonStatus.value = previousStatus
+    toast.add({
+      title: 'Reason not saved',
+      description: error instanceof Error
+        ? error.message
+        : 'Try again in a moment.',
+      color: 'error',
+    })
+  }
+}
+
 async function onSubmit(event: FormSubmitEvent<CommentFeedbackSchemaOutput>) {
   commentSubmissionStatus.value = 'loading'
   try {
@@ -68,11 +112,14 @@ async function onSubmit(event: FormSubmitEvent<CommentFeedbackSchemaOutput>) {
         ...event.data,
         toolId,
         path: route.path,
+        ...(selectedReason.value
+          ? { reason: selectedReason.value }
+          : {}),
         context,
       },
     })
     commentSubmissionStatus.value = 'submitted'
-    toast.add({ title: 'Feedback sent', description: 'Thanks for helping us improve this tool.', color: 'success' })
+    toast.add({ title: 'Feedback sent', description: 'Thanks for helping improve this tool.', color: 'success' })
   }
   catch (error: unknown) {
     commentSubmissionStatus.value = false
@@ -162,9 +209,43 @@ async function onSubmit(event: FormSubmitEvent<CommentFeedbackSchemaOutput>) {
       ref="commentSection"
       class="mt-4 pt-4 border-t border-default"
     >
+      <div class="mb-4">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-muted">What went wrong?</span>
+          <span
+            v-if="reasonStatus === 'saved'"
+            role="status"
+            aria-live="polite"
+            class="text-xs text-primary"
+          >Saved</span>
+        </div>
+        <div role="group" aria-label="What went wrong?" class="flex flex-wrap gap-2">
+          <button
+            v-for="item in TOOL_FEEDBACK_REASONS"
+            :key="item.value"
+            type="button"
+            :aria-pressed="selectedReason === item.value"
+            :disabled="reasonStatus === 'saving'"
+            class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 text-sm font-medium transition-[color,background-color,border-color,scale] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:active:scale-[0.97] motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-60 sm:min-h-9 sm:px-3"
+            :class="selectedReason === item.value
+              ? 'border-primary bg-primary/10 text-primary'
+              : 'border-default bg-default text-toned hover:border-primary/40 hover:bg-elevated hover:text-highlighted'"
+            @click="selectReason(item.value)"
+          >
+            <UIcon
+              v-if="selectedReason === item.value"
+              name="i-carbon-checkmark"
+              class="size-3.5 shrink-0"
+              aria-hidden="true"
+            />
+            {{ item.label }}
+          </button>
+        </div>
+      </div>
+
       <UForm :schema="CommentFeedbackSchema" :state="state" class="space-y-3" :validate-on="['change']" @submit="onSubmit">
         <UFormField label="What could be better?" name="comment">
-          <UTextarea v-model="state.comment" placeholder="Tell us how we can improve this tool…" class="w-full" :rows="2" />
+          <UTextarea v-model="state.comment" placeholder="Add details to help us fix it…" class="w-full" :rows="2" />
         </UFormField>
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
           <UButton type="submit" size="xs" color="primary" :loading="commentSubmissionStatus === 'loading'" class="min-h-11 w-full sm:min-h-8 sm:w-auto">

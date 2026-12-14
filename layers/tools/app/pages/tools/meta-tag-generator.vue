@@ -118,6 +118,17 @@ function getHostname(url: string): string {
 
 const previewTitle = computed(() => state.ogTitle || state.title || 'Your Page Title')
 const previewDescription = computed(() => state.ogDescription || state.description || 'Your page description will appear here.')
+
+const feedbackContext = computed(() => ({
+  outputMode: state.outputMode,
+  framework: state.framework,
+  activeFormTab: activeFormTab.value,
+  activePlatform: activePlatform.value,
+  activePreset: activePreset.value ?? null,
+  hasAnyValue: Boolean(hasAnyValue.value),
+  titleLength: titleLength.value,
+  descriptionLength: descriptionLength.value,
+}))
 const previewUrl = computed(() => state.ogUrl || state.canonical || 'example.com')
 const previewImage = computed(() => state.ogImage || '')
 const previewSiteName = computed(() => state.ogSiteName || getHostname(previewUrl.value))
@@ -851,7 +862,7 @@ const codeLang = computed(() => codeLanguage.value === 'html'
 
       <RelatedTools />
 
-      <ToolFeedback tool-id="meta-tag-generator" />
+      <ToolFeedback tool-id="meta-tag-generator" :context="feedbackContext" />
     </div>
   </ToolPageLayout>
 </template>

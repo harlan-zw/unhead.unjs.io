@@ -98,6 +98,19 @@ const previewTitle = computed(() => title.value || 'Your Page Title')
 const previewDescription = computed(() => description.value || 'Your page description will appear here.')
 const previewSiteName = computed(() => siteName.value || 'example.com')
 const previewImage = computed(() => result.value || '/images/og-image-default.png')
+
+const feedbackContext = computed(() => ({
+  template: selectedTemplate.value,
+  platform: activePlatform.value,
+  width: imageWidth.value,
+  height: imageHeight.value,
+  isRendering: isRendering.value,
+  hasResult: Boolean(result.value),
+  hasError: Boolean(error.value),
+  error: error.value
+    ? error.value.slice(0, 200)
+    : null,
+}))
 </script>
 
 <template>
@@ -535,7 +548,7 @@ const previewImage = computed(() => result.value || '/images/og-image-default.pn
 
     <div class="mt-16">
       <RelatedTools />
-      <ToolFeedback tool-id="og-image-generator" />
+      <ToolFeedback tool-id="og-image-generator" :context="feedbackContext" />
     </div>
   </ToolPageLayout>
 </template>

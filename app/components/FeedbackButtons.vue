@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import type { CommentFeedbackSchemaOutput, ThumbsFeedbackResponse } from '~~/types/schemas'
+import type { CommentFeedbackSchemaOutput, FeedbackReason, ThumbsFeedbackResponse } from '~~/types/schemas'
 import type { FormSubmitEvent } from '#ui/types'
-import { CommentFeedbackSchema } from '~~/types/schemas'
+import { CommentFeedbackSchema, DOC_FEEDBACK_REASONS } from '~~/types/schemas'
 
 const { editLink } = defineProps<{
   editLink?: string
@@ -10,6 +10,8 @@ const { editLink } = defineProps<{
 interface SharedFeedbackState {
   thumbStatus: false | 'loading' | 'submitted'
   commentStatus: false | 'loading' | 'submitted'
+  reasonStatus: false | 'saving' | 'saved'
+  selectedReason?: FeedbackReason
   thumbsResponse?: ThumbsFeedbackResponse
 }
 
@@ -18,6 +20,8 @@ const feedbackStates = useState<Record<string, SharedFeedbackState>>('feedback-b
 const currentState = computed(() => feedbackStates.value[route.path])
 const thumbSubmissionStatus = computed(() => currentState.value?.thumbStatus ?? false)
 const commentSubmissionStatus = computed(() => currentState.value?.commentStatus ?? false)
+const reasonStatus = computed(() => currentState.value?.reasonStatus ?? false)
+const selectedReason = computed(() => currentState.value?.selectedReason)
 const thumbsResponse = computed(() => currentState.value?.thumbsResponse)
 const otherUpCount = computed(() => Math.max(0, (thumbsResponse.value?.stats.up ?? 0) - 1))
 
@@ -36,6 +40,8 @@ function updateFeedbackState(path: string, patch: Partial<SharedFeedbackState>) 
   const prev = feedbackStates.value[path] ?? {
     thumbStatus: false,
     commentStatus: false,
+    reasonStatus: false,
+    selectedReason: undefined,
     thumbsResponse: undefined,
   }
   feedbackStates.value[path] = {
@@ -67,10 +73,48 @@ function thumbs(vote: 'up' | 'down') {
         title: 'Error',
         description: error instanceof Error
           ? error.message
-          : 'Could not submit feedback',
+          : 'Could not submit feedback. Try again.',
         color: 'error',
       })
     })
+}
+
+async function selectReason(reason: FeedbackReason) {
+  const path = route.path
+  const previousReason = selectedReason.value
+  const previousStatus = reasonStatus.value
+  if (previousReason === reason && previousStatus === 'saved')
+    return
+
+  updateFeedbackState(path, { selectedReason: reason, reasonStatus: 'saving' })
+  const feedbackId = thumbsResponse.value?.feedbackId
+  if (!feedbackId) {
+    updateFeedbackState(path, { reasonStatus: 'saved' })
+    return
+  }
+
+  try {
+    const val = await $fetch<ThumbsFeedbackResponse>('/api/feedback-thumbs', {
+      method: 'POST',
+      body: {
+        thumbs: 'down',
+        path,
+        feedbackId,
+        reason,
+      },
+    })
+    updateFeedbackState(path, { thumbsResponse: val, reasonStatus: 'saved' })
+  }
+  catch (error: unknown) {
+    updateFeedbackState(path, { selectedReason: previousReason, reasonStatus: previousStatus })
+    toast.add({
+      title: 'Reason not saved',
+      description: error instanceof Error
+        ? error.message
+        : 'Could not save reason. Try again.',
+      color: 'error',
+    })
+  }
 }
 
 async function onSubmit(event: FormSubmitEvent<CommentFeedbackSchemaOutput>) {
@@ -79,18 +123,24 @@ async function onSubmit(event: FormSubmitEvent<CommentFeedbackSchemaOutput>) {
   try {
     await $fetch('/api/feedback', {
       method: 'POST',
-      body: { ...event.data, path },
+      body: {
+        ...event.data,
+        path,
+        ...(selectedReason.value
+          ? { reason: selectedReason.value }
+          : {}),
+      },
     })
     updateFeedbackState(path, { commentStatus: 'submitted' })
-    toast.add({ title: 'Success', description: 'Your feedback has been submitted, thanks!', color: 'success' })
+    toast.add({ title: 'Feedback sent', description: 'Thanks for helping improve these docs.', color: 'success' })
   }
   catch (error: unknown) {
     updateFeedbackState(path, { commentStatus: false })
     toast.add({
-      title: 'Error',
+      title: 'Feedback not sent',
       description: error instanceof Error
         ? error.message
-        : 'Could not submit feedback',
+        : 'Could not submit feedback. Try again.',
       color: 'error',
     })
   }
@@ -162,6 +212,39 @@ async function onSubmit(event: FormSubmitEvent<CommentFeedbackSchemaOutput>) {
             </div>
           </div>
         </template>
+        <div v-if="thumbsResponse?.thumbs === 'down'" class="mb-4">
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-muted">What went wrong?</span>
+            <span
+              v-if="reasonStatus === 'saved'"
+              role="status"
+              aria-live="polite"
+              class="text-xs text-primary"
+            >Saved</span>
+          </div>
+          <div role="group" aria-label="What went wrong?" class="flex flex-wrap gap-2">
+            <button
+              v-for="item in DOC_FEEDBACK_REASONS"
+              :key="item.value"
+              type="button"
+              :aria-pressed="selectedReason === item.value"
+              :disabled="reasonStatus === 'saving'"
+              class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 text-sm font-medium transition-[color,background-color,border-color,scale] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:active:scale-[0.97] motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-60 sm:min-h-9 sm:px-3"
+              :class="selectedReason === item.value
+                ? 'border-primary bg-primary/10 text-primary'
+                : 'border-default bg-default text-toned hover:border-primary/40 hover:bg-elevated hover:text-highlighted'"
+              @click="selectReason(item.value)"
+            >
+              <UIcon
+                v-if="selectedReason === item.value"
+                name="i-carbon-checkmark"
+                class="size-3.5 shrink-0"
+                aria-hidden="true"
+              />
+              {{ item.label }}
+            </button>
+          </div>
+        </div>
         <div class="mb-3 text-sm text-muted">
           Help us improve this page.
           <template v-if="editLink">

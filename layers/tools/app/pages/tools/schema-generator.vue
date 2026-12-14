@@ -52,6 +52,14 @@ const codeLang = computed(() => codeLanguage.value === 'json'
 function handleTypeSelect(type: SchemaType) {
   setSchemaType(type)
 }
+
+const feedbackContext = computed(() => ({
+  schemaType: state.schemaType,
+  outputMode: state.outputMode,
+  framework: state.framework,
+  filledFields: Object.values(state.fields).filter(v => Boolean(String(v ?? '').trim())).length,
+  hasAnyValue: Boolean(hasAnyValue.value),
+}))
 </script>
 
 <template>
@@ -407,7 +415,7 @@ function handleTypeSelect(type: SchemaType) {
 
       <RelatedTools />
 
-      <ToolFeedback tool-id="schema-generator" />
+      <ToolFeedback tool-id="schema-generator" :context="feedbackContext" />
     </div>
   </ToolPageLayout>
 </template>
