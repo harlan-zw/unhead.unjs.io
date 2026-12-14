@@ -277,6 +277,21 @@ beforeEach(() => {
 })
 
 describe('useCurrentDocPage SSR render queries', () => {
+  it('reuses navigation loaded by the app before rendering the docs page', async () => {
+    const loadNavigation = vi.fn(async () => {
+      const [tree] = await queryCollectionNavigationMock('docsUnhead', ['new', 'deprecated'])
+      navigationRef.value = tree.children || []
+    })
+    await loadNavigation()
+    injectNuxt({ navigation: navigationRef, loadNavigation })
+
+    const { surround } = await runInSetup(() => useCurrentDocPage())
+
+    expect(loadNavigation).toHaveBeenCalledOnce()
+    expect(countNavigationListings()).toBe(1)
+    expect(surround.value?.[0]?.path).toBe('/docs/head/getting-started/installation')
+  })
+
   it('issues exactly one navigation listing per SSR render', async () => {
     // app.vue provides the navigation ref before loading it.
     const loadNavigation = vi.fn(async () => {

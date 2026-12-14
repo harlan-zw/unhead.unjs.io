@@ -24,6 +24,7 @@ const { data: search, execute: loadSearch, status: searchStatus } = await useLaz
 })
 const { data: navigation, execute: loadNavigation, status: navigationStatus } = await useLazyAsyncData(`navigation-${collection}`, () => queryCollectionNavigation(collection, ['new', 'deprecated']).catch(() => []), {
   default: () => [],
+  dedupe: 'defer',
   immediate: isDocsRoute.value,
   server: isDocsRoute.value,
   transform(val) {

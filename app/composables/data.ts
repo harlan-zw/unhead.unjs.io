@@ -251,7 +251,8 @@ async function resolveInjectedNavigationTree(
 ): Promise<NavNode[]> {
   if (!navigation || !loadNavigation)
     return []
-  await loadNavigation()
+  if (!navigation.value?.length)
+    await loadNavigation()
   return navigation.value ?? []
 }
 
