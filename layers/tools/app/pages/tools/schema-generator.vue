@@ -57,8 +57,8 @@ const feedbackContext = computed(() => ({
   schemaType: state.schemaType,
   outputMode: state.outputMode,
   framework: state.framework,
-  filledFields: Object.values(state.fields).filter(v => Boolean(v?.trim())).length,
-  hasAnyValue: hasAnyValue.value,
+  filledFields: Object.values(state.fields).filter(v => Boolean(String(v ?? '').trim())).length,
+  hasAnyValue: Boolean(hasAnyValue.value),
 }))
 </script>
 

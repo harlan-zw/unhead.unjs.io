@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import { useMetaTagGenerator } from '../layers/tools/app/composables/useMetaTagGenerator'
+import { useSchemaOrgGenerator } from '../layers/tools/app/composables/useSchemaOrgGenerator'
 import {
   forwardFeedbackAlert,
   isQualityComment,
@@ -7,6 +9,7 @@ import {
 import {
   CommentFeedbackSchema,
   DOC_FEEDBACK_REASONS,
+  FeedbackContextSchema,
   FeedbackPathSchema,
   FeedbackReasonSchema,
   ThumbsFeedbackSchema,
@@ -227,5 +230,29 @@ describe('forwardFeedbackAlert', () => {
     }, fetcher)
 
     expect(result).toEqual({ _tag: 'err', reason: 'network' })
+  })
+})
+
+describe('tool feedback context invariants', () => {
+  it('returns a boolean hasAnyValue from useMetaTagGenerator instead of user text', () => {
+    const { state, hasAnyValue } = useMetaTagGenerator()
+    state.title = 'x'.repeat(600)
+    expect(hasAnyValue.value).toBe(true)
+    expect(FeedbackContextSchema.safeParse({ hasAnyValue: hasAnyValue.value }).success).toBe(true)
+
+    state.title = ''
+    state.description = ''
+    state.ogImage = ''
+    state.canonical = ''
+    expect(hasAnyValue.value).toBe(false)
+  })
+
+  it('handles numeric UInput values in useSchemaOrgGenerator without throwing', () => {
+    const { state, hasAnyValue, reset } = useSchemaOrgGenerator()
+    reset()
+    ;(state.fields as Record<string, unknown>).price = 299.99
+    expect(hasAnyValue.value).toBe(true)
+    const filledFields = Object.values(state.fields).filter(v => Boolean(String(v ?? '').trim())).length
+    expect(filledFields).toBe(1)
   })
 })

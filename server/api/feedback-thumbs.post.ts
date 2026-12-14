@@ -46,11 +46,9 @@ export default defineEventHandler(async (e): Promise<ThumbsFeedbackResponse> => 
       const isRecent = !existing?.createdAt || Date.now() - existing.createdAt.getTime() <= REASON_UPDATE_WINDOW_MS
 
       if (existing && existing.thumb === 'down' && matchesPath && isRecent) {
-        const nextMetadata = {
-          ...existing.metadata,
-          ...context,
-          reason,
-        }
+        const nextMetadata = context
+          ? { ...context, reason }
+          : { ...existing.metadata, reason }
         await db
           .update(feedback)
           .set({ metadata: nextMetadata })

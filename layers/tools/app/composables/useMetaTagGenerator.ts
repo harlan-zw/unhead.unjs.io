@@ -1,3 +1,5 @@
+import { computed, reactive, ref } from 'vue'
+
 export interface MetaTagState {
   // Basic
   title: string
@@ -288,7 +290,7 @@ export function useMetaTagGenerator() {
   })
 
   const hasAnyValue = computed(() => {
-    return state.title || state.description || state.ogImage || state.canonical
+    return Boolean(state.title || state.description || state.ogImage || state.canonical)
   })
 
   const titleLength = computed(() => state.title.length)

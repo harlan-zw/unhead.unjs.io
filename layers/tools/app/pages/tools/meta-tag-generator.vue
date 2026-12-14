@@ -125,7 +125,7 @@ const feedbackContext = computed(() => ({
   activeFormTab: activeFormTab.value,
   activePlatform: activePlatform.value,
   activePreset: activePreset.value ?? null,
-  hasAnyValue: hasAnyValue.value,
+  hasAnyValue: Boolean(hasAnyValue.value),
   titleLength: titleLength.value,
   descriptionLength: descriptionLength.value,
 }))

@@ -420,6 +420,24 @@ describe('pages request runtime', () => {
           metadata: JSON.stringify({ framework: 'vue', reason: 'outdated' }),
         },
       ])
+
+      // When fresh context is supplied on update, replace previous context keys instead of accumulating unboundedly.
+      const replaceContextRes = await worker.fetch(new Request('https://unhead.unjs.io/api/feedback-thumbs', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          thumbs: 'down',
+          path: '/docs/head',
+          feedbackId: downBody.feedbackId,
+          reason: 'unclear',
+          context: { outputMode: 'jsonld' },
+        }),
+      }), { DB: fixture.binding } as unknown as Cloudflare.Env, context.context)
+      expect(replaceContextRes.status).toBe(200)
+      expect(fixture.sqlite.prepare('SELECT metadata FROM feedback WHERE id = ?').get(downBody.feedbackId)).toEqual({
+        metadata: JSON.stringify({ outputMode: 'jsonld', reason: 'unclear' }),
+      })
+
       expect(fixture.sqlite.prepare('SELECT count(*) as total FROM feedback').get()).toEqual({ total: 2 })
     }
     finally {
