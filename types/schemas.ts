@@ -24,8 +24,11 @@ export interface ThumbsFeedbackResponse {
   }
 }
 
+export const FeedbackPathSchema = z.string().trim().max(500).regex(/^\/(?!\/)/, 'Invalid path')
+
 export const ThumbsFeedbackSchema = z.object({
   thumbs: z.enum(['up', 'down']),
+  path: FeedbackPathSchema.optional(),
   toolId: ToolIdSchema.optional(),
   context: FeedbackContextSchema.optional(),
 })

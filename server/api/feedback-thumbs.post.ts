@@ -1,14 +1,12 @@
 import type { ThumbsFeedbackResponse } from '~~/types/schemas'
 import { sql } from 'drizzle-orm'
 import { createError, defineEventHandler, getHeader, readValidatedBody } from 'h3'
-import { parseURL } from 'ufo'
 import { ThumbsFeedbackSchema } from '~~/types/schemas'
 import { feedback } from '../database/schema'
 import { getOrCreateAnalyticsSession } from '../utils/analytics'
 import { getDB } from '../utils/db'
+import { resolveFeedbackPath } from '../utils/feedback-forward'
 import { checkFreeToolRateLimit } from '../utils/rate-limit'
-
-const LeadingSlashPattern = /^\/+/
 
 export default defineEventHandler(async (e): Promise<ThumbsFeedbackResponse> => {
   await checkFreeToolRateLimit(e)
@@ -17,16 +15,17 @@ export default defineEventHandler(async (e): Promise<ThumbsFeedbackResponse> => 
     throw createError({ statusCode: 400, message: 'Invalid input' })
   }
 
-  const { thumbs, toolId, context } = body.data
-  const referrer = parseURL(getHeader(e, 'Referer') || '').pathname
-  const path = (toolId
-    ? `/tools/${toolId}`
-    : referrer.replace(LeadingSlashPattern, '')).slice(0, 500)
+  const { thumbs, path: bodyPath, toolId, context } = body.data
+  const resolved = resolveFeedbackPath({
+    path: bodyPath,
+    toolId,
+    referer: getHeader(e, 'Referer'),
+  })
   const sessionId = getOrCreateAnalyticsSession(e)
 
   const db = getDB(e)
   await db.insert(feedback).values({
-    path,
+    path: resolved.storagePath,
     thumb: thumbs,
     metadata: context,
     sessionId,
@@ -38,7 +37,7 @@ export default defineEventHandler(async (e): Promise<ThumbsFeedbackResponse> => 
       down: sql<number>`sum(case when thumb = 'down' then 1 else 0 end)`,
     })
     .from(feedback)
-    .where(sql`path = ${path} and thumb is not null`)
+    .where(sql`path = ${resolved.storagePath} and thumb is not null`)
     .get()
 
   return {

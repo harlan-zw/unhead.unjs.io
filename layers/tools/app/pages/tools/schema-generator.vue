@@ -58,7 +58,7 @@ function handleTypeSelect(type: SchemaType) {
   <ToolPageLayout>
     <ToolHero
       title="Schema.org Generator"
-      description="Generate useSchemaOrg() code for rich search results. Build structured data for articles, products, FAQs, and more."
+      description="Build Schema.org JSON-LD and useSchemaOrg() markup from form fields. Enter your details below for articles, products, FAQs, and more."
     />
 
     <!-- Quick Start Presets -->
@@ -112,7 +112,7 @@ function handleTypeSelect(type: SchemaType) {
             :key="schemaType.type"
             type="button"
             :aria-pressed="state.schemaType === schemaType.type"
-            class="group relative overflow-hidden rounded-xl border p-3 text-left transition-all duration-300 shrink-0 w-[140px] sm:w-auto"
+            class="group relative overflow-hidden rounded-xl border p-3 text-left transition-all duration-300 shrink-0 w-[140px] sm:w-auto cursor-pointer"
             :class="[
               state.schemaType === schemaType.type
                 ? 'border-primary bg-primary/10 shadow-sm'
@@ -162,7 +162,7 @@ function handleTypeSelect(type: SchemaType) {
 
             <div class="space-y-4 max-h-[400px] sm:max-h-[600px] overflow-y-auto pr-2 -mr-2">
               <template v-for="field in currentSchemaConfig.fields" :key="field.key">
-                <UFormField :label="field.label" :help="field.help">
+                <UFormField :label="field.label" :help="field.help" :required="field.required">
                   <template v-if="field.type === 'textarea'">
                     <UTextarea
                       v-model="state.fields[field.key]"
@@ -191,7 +191,7 @@ function handleTypeSelect(type: SchemaType) {
                     <UInput
                       v-model="state.fields[field.key]"
                       :placeholder="field.placeholder"
-                      :type="field.type === 'number' ? 'number' : 'text'"
+                      :type="field.type === 'number' ? 'number' : field.type === 'url' ? 'url' : 'text'"
                       class="w-full"
                     />
                   </template>
