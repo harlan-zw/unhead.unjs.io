@@ -257,7 +257,7 @@ describe('pages request runtime', () => {
       await context.settle()
       expect(fixture.attempts()).toBe(2)
       expect(fixture.sqlite.prepare('SELECT path, comment FROM feedback').all()).toEqual([
-        { path: 'docs/head', comment: 'Useful documentation' },
+        { path: '/docs/head', comment: 'Useful documentation' },
       ])
 
       const event = mockEvent(Object.assign(new Request('https://unhead.unjs.io/admin'), {
@@ -296,7 +296,9 @@ describe('pages request runtime', () => {
       }), { DB: fixture.binding } as unknown as Cloudflare.Env, context.context)
 
       expect(thumbsRes.status).toBe(200)
-      expect(await thumbsRes.json()).toEqual({
+      const thumbsBody = await thumbsRes.json()
+      expect(thumbsBody).toEqual({
+        feedbackId: expect.any(String),
         thumbs: 'up',
         stats: { up: 1, down: 0 },
       })
@@ -307,6 +309,7 @@ describe('pages request runtime', () => {
         body: JSON.stringify({
           comment: 'Please include a reactive computed title example for Vue.',
           path: '/docs/vue/head/guides/core-concepts/titles',
+          reason: 'missing-example',
         }),
       }), { DB: fixture.binding } as unknown as Cloudflare.Env, context.context)
 
@@ -314,9 +317,19 @@ describe('pages request runtime', () => {
       expect(await commentRes.json()).toEqual({ ok: true })
       await context.settle()
 
-      expect(fixture.sqlite.prepare('SELECT path, thumb, comment FROM feedback ORDER BY rowid').all()).toEqual([
-        { path: 'docs/vue/head/guides/core-concepts/titles', thumb: 'up', comment: null },
-        { path: 'docs/vue/head/guides/core-concepts/titles', thumb: null, comment: 'Please include a reactive computed title example for Vue.' },
+      expect(fixture.sqlite.prepare('SELECT path, thumb, comment, metadata FROM feedback ORDER BY rowid').all()).toEqual([
+        {
+          path: '/docs/vue/head/guides/core-concepts/titles',
+          thumb: 'up',
+          comment: null,
+          metadata: null,
+        },
+        {
+          path: '/docs/vue/head/guides/core-concepts/titles',
+          thumb: null,
+          comment: 'Please include a reactive computed title example for Vue.',
+          metadata: JSON.stringify({ reason: 'missing-example' }),
+        },
       ])
       expect(fetcher).toHaveBeenCalledTimes(1)
       const [forwardUrl, forwardInit] = fetcher.mock.calls[0] as unknown as [string, RequestInit]
@@ -330,8 +343,84 @@ describe('pages request runtime', () => {
         context: {
           site: 'unhead.unjs.io',
           path: '/docs/vue/head/guides/core-concepts/titles',
+          reason: 'missing-example',
         },
       })
+    }
+    finally {
+      await context.settle()
+      fixture.sqlite.close()
+    }
+  })
+
+  it('updates an existing recent thumbs-down row with a reason without duplicating the vote and includes legacy slashless stats', async () => {
+    const fixture = feedbackDatabase()
+    const context = executionContext()
+    try {
+      // Seed a legacy slashless row to verify stats include historical rows.
+      fixture.sqlite.prepare(
+        `INSERT INTO feedback (id, path, thumb, created_at) VALUES (?, ?, ?, ?)`,
+      ).run('legacy-1', 'docs/head', 'up', Math.floor(Date.now() / 1000))
+
+      const downRes = await worker.fetch(new Request('https://unhead.unjs.io/api/feedback-thumbs', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          thumbs: 'down',
+          path: '/docs/head/',
+          context: { framework: 'vue' },
+        }),
+      }), { DB: fixture.binding } as unknown as Cloudflare.Env, context.context)
+
+      expect(downRes.status).toBe(200)
+      const downBody = await downRes.json() as { feedbackId: string, thumbs: string, stats: { up: number, down: number } }
+      expect(downBody).toEqual({
+        feedbackId: expect.any(String),
+        thumbs: 'down',
+        stats: { up: 1, down: 1 },
+      })
+
+      const reasonRes = await worker.fetch(new Request('https://unhead.unjs.io/api/feedback-thumbs', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          thumbs: 'down',
+          path: '/docs/head',
+          feedbackId: downBody.feedbackId,
+          reason: 'outdated',
+        }),
+      }), { DB: fixture.binding } as unknown as Cloudflare.Env, context.context)
+
+      expect(reasonRes.status).toBe(200)
+      expect(await reasonRes.json()).toEqual({
+        feedbackId: downBody.feedbackId,
+        thumbs: 'down',
+        stats: { up: 1, down: 1 },
+      })
+
+      // Mismatched path must not overwrite the existing row or create a duplicate vote.
+      const wrongPathRes = await worker.fetch(new Request('https://unhead.unjs.io/api/feedback-thumbs', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          thumbs: 'down',
+          path: '/docs/other',
+          feedbackId: downBody.feedbackId,
+          reason: 'unclear',
+        }),
+      }), { DB: fixture.binding } as unknown as Cloudflare.Env, context.context)
+      expect(wrongPathRes.status).toBe(200)
+
+      const rows = fixture.sqlite.prepare('SELECT id, path, thumb, metadata FROM feedback WHERE id = ?').all(downBody.feedbackId)
+      expect(rows).toEqual([
+        {
+          id: downBody.feedbackId,
+          path: '/docs/head',
+          thumb: 'down',
+          metadata: JSON.stringify({ framework: 'vue', reason: 'outdated' }),
+        },
+      ])
+      expect(fixture.sqlite.prepare('SELECT count(*) as total FROM feedback').get()).toEqual({ total: 2 })
     }
     finally {
       await context.settle()

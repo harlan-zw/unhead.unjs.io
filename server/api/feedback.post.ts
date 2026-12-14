@@ -21,19 +21,22 @@ export default defineEventHandler(async (e) => {
     throw createError({ statusCode: 400, message: 'Invalid input' })
   }
 
-  const { comment, path: bodyPath, toolId, context } = body.data
+  const { comment, path: bodyPath, toolId, reason, context } = body.data
   const resolved = resolveFeedbackPath({
     path: bodyPath,
     toolId,
     referer: getHeader(e, 'Referer'),
   })
   const sessionId = getOrCreateAnalyticsSession(e)
+  const metadata = reason
+    ? { ...context, reason }
+    : context
 
   const db = getDB(e)
   await db.insert(feedback).values({
     path: resolved.storagePath,
     comment,
-    metadata: context,
+    metadata,
     sessionId,
   })
 
@@ -45,6 +48,7 @@ export default defineEventHandler(async (e) => {
         comment,
         path: resolved.canonicalPath,
         toolId,
+        reason,
         context,
       }).then((result) => {
         if (result._tag === 'err') {
