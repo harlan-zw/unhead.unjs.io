@@ -1,17 +1,18 @@
+import { createWideEvent } from '@harlan-zw/nuxt-wide-events/standalone'
 import { createError, defineEventHandler, getHeader, readValidatedBody } from 'h3'
-import { parseURL } from 'ufo'
-import { CommentFeedbackSchema, FeedbackContextSchema, ToolIdSchema } from '~~/types/schemas'
+import { useRuntimeConfig } from 'nuxt/server'
+import { CommentFeedbackSchema, FeedbackContextSchema, FeedbackPathSchema, ToolIdSchema } from '~~/types/schemas'
 import { feedback } from '../database/schema'
 import { getOrCreateAnalyticsSession } from '../utils/analytics'
 import { getDB } from '../utils/db'
+import { forwardFeedbackAlert, isQualityComment, resolveFeedbackPath } from '../utils/feedback-forward'
 import { checkFreeToolRateLimit } from '../utils/rate-limit'
 
 const BodySchema = CommentFeedbackSchema.extend({
+  path: FeedbackPathSchema.optional(),
   toolId: ToolIdSchema.optional(),
   context: FeedbackContextSchema.optional(),
 })
-
-const LeadingSlashPattern = /^\/+/
 
 export default defineEventHandler(async (e) => {
   await checkFreeToolRateLimit(e)
@@ -20,20 +21,56 @@ export default defineEventHandler(async (e) => {
     throw createError({ statusCode: 400, message: 'Invalid input' })
   }
 
-  const { comment, toolId, context } = body.data
-  const referrer = parseURL(getHeader(e, 'Referer') || '').pathname
-  const path = (toolId
-    ? `/tools/${toolId}`
-    : referrer.replace(LeadingSlashPattern, '')).slice(0, 500)
+  const { comment, path: bodyPath, toolId, context } = body.data
+  const resolved = resolveFeedbackPath({
+    path: bodyPath,
+    toolId,
+    referer: getHeader(e, 'Referer'),
+  })
   const sessionId = getOrCreateAnalyticsSession(e)
 
   const db = getDB(e)
   await db.insert(feedback).values({
-    path,
+    path: resolved.storagePath,
     comment,
     metadata: context,
     sessionId,
   })
+
+  if (!import.meta.dev) {
+    const forwardUrl = (useRuntimeConfig().feedbackForwardUrl as string | undefined)?.trim()
+    if (forwardUrl && isQualityComment(comment)) {
+      const forwardPromise = forwardFeedbackAlert({
+        url: forwardUrl,
+        comment,
+        path: resolved.canonicalPath,
+        toolId,
+        context,
+      }).then((result) => {
+        if (result._tag === 'err') {
+          const failure = createWideEvent({
+            'feedback.forwardFailed': true,
+            'feedback.forwardStatus': result.reason === 'upstream'
+              ? result.status
+              : 0,
+          })
+          failure.setLevel('warn')
+          failure.emit()
+        }
+      }).catch(() => {
+        const failure = createWideEvent({
+          'feedback.forwardFailed': true,
+        })
+        failure.setLevel('warn')
+        failure.emit()
+      })
+
+      if (typeof e.waitUntil === 'function')
+        e.waitUntil(forwardPromise)
+      else
+        void forwardPromise
+    }
+  }
 
   return { ok: true }
 })

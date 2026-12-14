@@ -181,6 +181,8 @@ export default defineNuxtConfig({
       'cache.name',
       'cache.operation',
       'cache.outcome',
+      'feedback.forwardFailed',
+      'feedback.forwardStatus',
       'toolAnalytics.fetchFailed',
       'toolTracking.analyticsEngineWriteFailed',
       'toolTracking.d1WriteFailed',
@@ -279,6 +281,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     checkinToken: '',
     checkinDeployment: process.env.NUXT_CHECKIN_DEPLOYMENT || process.env.CF_PAGES_COMMIT_SHA || '',
+    feedbackForwardUrl: 'https://nuxtseo.com/api/feedback',
     oauth: {
       github: {
         clientId: '', // NUXT_OAUTH_GITHUB_CLIENT_ID

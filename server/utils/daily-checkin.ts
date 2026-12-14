@@ -10,6 +10,7 @@ export function runDailyCheckin(event: H3Event) {
   const contentEvent = event as unknown as Parameters<typeof queryCollection>[0]
   return runChecks(checks, {
     event: {
+      req: event.req,
       context: event.context,
       readContent: (collection: 'docsUnhead' | 'docsUnheadV2') => queryCollection(contentEvent, collection).first(),
     },

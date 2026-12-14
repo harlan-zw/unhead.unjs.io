@@ -279,6 +279,105 @@ describe('pages request runtime', () => {
     }
   })
 
+  it('uses explicit body path when Referer is stripped and forwards quality feedback alerts', async () => {
+    runtimeConfig = {
+      checkinDeployment: 'runtime-regression',
+      feedbackForwardUrl: 'https://nuxtseo.com/api/feedback',
+    }
+    const fixture = feedbackDatabase()
+    const context = executionContext()
+    const fetcher = vi.fn(async () => new Response('OK', { status: 200 }))
+    vi.stubGlobal('fetch', fetcher)
+    try {
+      const thumbsRes = await worker.fetch(new Request('https://unhead.unjs.io/api/feedback-thumbs', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ thumbs: 'up', path: '/docs/vue/head/guides/core-concepts/titles' }),
+      }), { DB: fixture.binding } as unknown as Cloudflare.Env, context.context)
+
+      expect(thumbsRes.status).toBe(200)
+      expect(await thumbsRes.json()).toEqual({
+        thumbs: 'up',
+        stats: { up: 1, down: 0 },
+      })
+
+      const commentRes = await worker.fetch(new Request('https://unhead.unjs.io/api/feedback', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          comment: 'Please include a reactive computed title example for Vue.',
+          path: '/docs/vue/head/guides/core-concepts/titles',
+        }),
+      }), { DB: fixture.binding } as unknown as Cloudflare.Env, context.context)
+
+      expect(commentRes.status).toBe(200)
+      expect(await commentRes.json()).toEqual({ ok: true })
+      await context.settle()
+
+      expect(fixture.sqlite.prepare('SELECT path, thumb, comment FROM feedback ORDER BY rowid').all()).toEqual([
+        { path: 'docs/vue/head/guides/core-concepts/titles', thumb: 'up', comment: null },
+        { path: 'docs/vue/head/guides/core-concepts/titles', thumb: null, comment: 'Please include a reactive computed title example for Vue.' },
+      ])
+      expect(fetcher).toHaveBeenCalledTimes(1)
+      const [forwardUrl, forwardInit] = fetcher.mock.calls[0] as unknown as [string, RequestInit]
+      expect(forwardUrl).toBe('https://nuxtseo.com/api/feedback')
+      expect(forwardInit.headers).toEqual({
+        'content-type': 'application/json',
+        'referer': 'https://unhead.unjs.io/docs/vue/head/guides/core-concepts/titles',
+      })
+      expect(JSON.parse(String(forwardInit.body))).toEqual({
+        comment: 'Please include a reactive computed title example for Vue.',
+        context: {
+          site: 'unhead.unjs.io',
+          path: '/docs/vue/head/guides/core-concepts/titles',
+        },
+      })
+    }
+    finally {
+      await context.settle()
+      fixture.sqlite.close()
+    }
+  })
+
+  it('persists feedback and succeeds even when forwarding fails or comment is low quality', async () => {
+    runtimeConfig = {
+      checkinDeployment: 'runtime-regression',
+      feedbackForwardUrl: 'https://nuxtseo.com/api/feedback',
+    }
+    const fixture = feedbackDatabase()
+    const context = executionContext()
+    const fetcher = vi.fn(async () => new Response('Unavailable', { status: 503 }))
+    vi.stubGlobal('fetch', fetcher)
+    try {
+      const lowQuality = await worker.fetch(new Request('https://unhead.unjs.io/api/feedback', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ comment: 'sssss', path: '/docs/head' }),
+      }), { DB: fixture.binding } as unknown as Cloudflare.Env, context.context)
+      expect(lowQuality.status).toBe(200)
+      await context.settle()
+      expect(fetcher).not.toHaveBeenCalled()
+
+      const highQuality = await worker.fetch(new Request('https://unhead.unjs.io/api/feedback', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          comment: 'The schema generator should explain required JSON-LD fields.',
+          path: '/tools/schema-generator',
+          toolId: 'schema-generator',
+        }),
+      }), { DB: fixture.binding } as unknown as Cloudflare.Env, context.context)
+      expect(highQuality.status).toBe(200)
+      expect(await highQuality.json()).toEqual({ ok: true })
+      await context.settle()
+      expect(fetcher).toHaveBeenCalledTimes(1)
+    }
+    finally {
+      await context.settle()
+      fixture.sqlite.close()
+    }
+  })
+
   it('keeps the legacy event context D1 fallback', async () => {
     const fixture = feedbackDatabase()
     try {
