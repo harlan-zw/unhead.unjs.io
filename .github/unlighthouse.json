@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "profile": "html-mobile-v2",
+  "repository": "harlan-zw/unhead.unjs.io",
+  "revision": "c415759a73e526a0cf6b79c0edfd8d9d4e15438b",
+  "pages": [
+    {
+      "path": "/",
+      "title": true,
+      "description": true,
+      "main": true,
+      "lang": true,
+      "alt": true,
+      "button": true,
+      "link": true,
+      "label": true,
+      "headings": true,
+      "viewport": true,
+      "doctype": true
+    },
+    {
+      "path": "/docs/head/guides/get-started/overview",
+      "title": true,
+      "description": true,
+      "main": true,
+      "lang": true,
+      "alt": "notApplicable",
+      "button": true,
+      "link": true,
+      "label": true,
+      "headings": true,
+      "viewport": true,
+      "doctype": true
+    },
+    {
+      "path": "/docs/schema-org/guides/get-started/overview",
+      "title": true,
+      "description": true,
+      "main": true,
+      "lang": true,
+      "alt": "notApplicable",
+      "button": true,
+      "link": true,
+      "label": true,
+      "headings": true,
+      "viewport": true,
+      "doctype": true
+    }
+  ]
+}
