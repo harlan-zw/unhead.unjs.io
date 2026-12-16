@@ -160,6 +160,7 @@ overrides:
   minimatch@10: ^11.0.9
   # Preserve the Markdown cache bypass on Nitro 3. See harlan-zw/nuxt-ai-ready#299.
   nuxt-ai-ready: 3.7.0
+  nuxt-og-image: 7.2.1
   nuxt-site-config: 5.0.4
   nuxt-skew-protection: 2.0.7
   oxc-parser: 0.140.0
@@ -178,7 +179,11 @@ patchedDependencies:
   '@harlan-zw/nuxt-github-sponsors@0.2.1': patches/@harlan-zw__nuxt-github-sponsors@0.2.1.patch
   '@harlan-zw/nuxt-sentry@0.3.3': patches/@harlan-zw__nuxt-sentry@0.3.3.patch
   '@harlan-zw/nuxt-wide-events@0.2.0': patches/@harlan-zw__nuxt-wide-events@0.2.0.patch
-  '@nuxtjs/mdc@0.23.4': patches/@nuxtjs__mdc@0.23.4.patch
+  '@nuxtjs/mdc@0.23.5': patches/@nuxtjs__mdc@0.23.5.patch
+  # Backport nuxt-modules/robots#411 and nuxt-modules/sitemap#783 until release.
+  '@nuxtjs/robots@7.1.0': patches/@nuxtjs__robots@7.1.0.patch
+  '@nuxtjs/sitemap@9.1.0': patches/@nuxtjs__sitemap@9.1.0.patch
+  '@nuxtjs/sitemap@9.4.0': patches/@nuxtjs__sitemap@9.4.0.patch
   '@vueuse/core@14.4.0': patches/@vueuse__core@14.4.0.patch
 
   # Temporary Nuxt 5 prerelease support until harlan-nuxt ships.
@@ -226,7 +231,7 @@ catalog:
   '@nuxt/fonts': ^1.2.2
   '@nuxt/scripts': 2.0.0-beta.18
   '@nuxt/ui': ^4.13.1
-  '@nuxtjs/mdc': 0.23.4
+  '@nuxtjs/mdc': 0.23.5
   '@nuxtjs/seo': ^6.0.1
   '@sentry/nuxt': ^11.24.0
   '@shikijs/magic-move': ^4.6.1

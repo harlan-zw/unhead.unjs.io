@@ -2,7 +2,6 @@ import type { H3Event } from 'h3'
 import { queryCollection } from '@nuxt/content/server'
 import { stringify } from 'minimark/stringify'
 import { definePlugin } from 'nitro'
-import { modifyRelativeDocLinksWithFramework, replaceImportSpecifier } from '~~/utils/content'
 import { getPathFramework, getPathWithoutFramework } from '~~/utils/urls'
 
 async function getContentSource(event: H3Event, route: string) {
@@ -22,6 +21,7 @@ async function getContentSource(event: H3Event, route: string) {
     return null
   const body = structuredClone(page.body)
   if (route.startsWith('/docs/')) {
+    const { modifyRelativeDocLinksWithFramework, replaceImportSpecifier } = await import('~~/utils/content')
     const framework = getPathFramework(route) || 'typescript'
     const specifier = framework === 'nuxt'
       ? '#imports'
