@@ -64,12 +64,17 @@ jobs:
       timeout-minutes: 30
 
   build:
+    outputs:
+      html-report: ${{ steps.unlighthouse.outputs.html-report }}
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -101,3 +106,66 @@ jobs:
           EOF
           pnpm exec wrangler deploy --config "$RUNNER_TEMP/pages-check.json" --dry-run
           pnpm exec vitest run --config vitest.e2e.config.ts tests/pages-worker-runtime.e2e.test.ts -t "answers the skew protection health check"
+
+      - name: Start local Pages preview
+        id: preview
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          # Seed only the local preview from the generated Nuxt Content dumps.
+          jq --arg dir "$GITHUB_WORKSPACE/dist" '
+            .assets = {binding: "ASSETS", directory: $dir}
+            | .d1_databases = [{binding: "DB", database_name: "content", database_id: "00000000-0000-4000-8000-000000000001"}]
+          ' "$RUNNER_TEMP/pages-check.json" > "$RUNNER_TEMP/preview.json"
+          node --input-type=module > "$RUNNER_TEMP/content.sql" <<'JS'
+          import { readFileSync, readdirSync } from 'node:fs'
+          import { parseContentDump, planContentSync } from './scripts/sync-nuxt-content-d1.mjs'
+
+          for (const file of readdirSync('dist')) {
+            const collection = /^dump\.(\w+)\.sql$/.exec(file)?.[1]
+            if (collection) {
+              const dump = parseContentDump(readFileSync(`dist/${file}`, 'utf8'), collection)
+              console.log(planContentSync(dump).statements.join('\n'))
+            }
+          }
+          JS
+          node_modules/.bin/wrangler d1 execute DB --local --config "$RUNNER_TEMP/preview.json" --persist-to "$RUNNER_TEMP/content-db" --file "$RUNNER_TEMP/content.sql" > "$RUNNER_TEMP/content-import.log"
+          port=8787
+          node_modules/.bin/wrangler dev --local --config "$RUNNER_TEMP/preview.json" --persist-to "$RUNNER_TEMP/content-db" --ip 127.0.0.1 --port "$port" --show-interactive-dev-session=false > "$RUNNER_TEMP/preview.log" 2>&1 &
+          echo "pid=$!" >> "$GITHUB_OUTPUT"
+          echo "origin=http://127.0.0.1:$port" >> "$GITHUB_OUTPUT"
+
+      - name: Unlighthouse
+        if: steps.preview.outcome == 'success'
+        id: unlighthouse
+        uses: harlan-zw/unlighthouse/packages/github-action@7122f8097a11643c0c54726eb9437fddf9e71ff8
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          preview-url: ${{ steps.preview.outputs.origin }}
+          baseline: .github/unlighthouse.json
+
+      - name: Stop local preview
+        if: always() && steps.preview.outputs.pid != ''
+        env:
+          PREVIEW_PID: ${{ steps.preview.outputs.pid }}
+        run: |
+          if kill -0 "$PREVIEW_PID" 2>/dev/null; then
+            kill "$PREVIEW_PID"
+          fi
+
+  unlighthouse-comment:
+    needs: build
+    if: github.event.pull_request.head.repo.full_name == github.repository && needs.build.outputs.html-report != ''
+    permissions:
+      checks: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    continue-on-error: true
+    steps:
+      - name: Publish Unlighthouse results
+        uses: harlan-zw/unlighthouse/packages/github-action/comment@7122f8097a11643c0c54726eb9437fddf9e71ff8
+        with:
+          check: 'true'
+          report: ${{ needs.build.outputs.html-report }}
