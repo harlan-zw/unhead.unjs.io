@@ -41,7 +41,7 @@ minimumReleaseAgeExclude:
   - nuxt-site-config@5.0.3 || 5.0.4
   - nuxt-site-config-kit@5.0.3 || 5.0.4
   - site-config-stack@5.0.3 || 5.0.4
-  - nuxt-ai-ready@3.5.0
+  - nuxt-ai-ready@3.5.0 || 3.7.1
   - nuxt-skew-protection@2.0.2 || 2.0.6 || 2.0.7 || 2.1.1
   - nuxtseo-shared@6.0.2
   - nuxtseo-layer-devtools@6.0.2
@@ -160,7 +160,7 @@ overrides:
   micromark-extension-math>katex: 0.18.2
   minimatch@10: ^11.0.9
   # Preserve the Markdown cache bypass on Nitro 3. See harlan-zw/nuxt-ai-ready#299.
-  nuxt-ai-ready: 3.7.0
+  nuxt-ai-ready: 3.7.1
   nuxt-og-image: 7.2.1
   nuxt-site-config: 5.0.4
   nuxt-skew-protection: 2.1.1
@@ -176,9 +176,6 @@ overrides:
 patchedDependencies:
   '@nuxtjs/mdc@0.23.5': patches/@nuxtjs__mdc@0.23.5.patch
   '@vueuse/core@14.4.0': patches/@vueuse__core@14.4.0.patch
-
-  # Backport harlan-zw/nuxt-ai-ready#299 until release.
-  nuxt-ai-ready@3.7.0: patches/nuxt-ai-ready@3.7.0.patch
 
 allowBuilds:
   '@parcel/watcher': false
