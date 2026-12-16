@@ -16,12 +16,12 @@ minimumReleaseAgeExclude:
   - '@mdream/rust-win32-arm64-msvc@2.0.3'
   - '@mdream/rust-linux-arm-gnueabihf@2.0.3'
   - '@nuxt/cli@4.0.0'
-  - '@harlan-zw/nuxt-checkin@0.3.0 || 0.4.0 || 0.4.2'
-  - '@harlan-zw/nuxt-cloudflare@0.4.3 || 0.5.0 || 0.5.2 || 0.5.3 || 0.6.2'
-  - '@harlan-zw/nuxt-dx@0.1.3 || 0.3.0'
-  - '@harlan-zw/nuxt-github-sponsors@0.1.2 || 0.2.0 || 0.2.1'
-  - '@harlan-zw/nuxt-sentry@0.1.7 || 0.3.0 || 0.3.2 || 0.3.3'
-  - '@harlan-zw/nuxt-wide-events@0.1.0 || 0.2.0'
+  - '@harlan-zw/nuxt-checkin@0.3.0 || 0.4.0 || 0.4.2 || 0.4.3'
+  - '@harlan-zw/nuxt-cloudflare@0.4.3 || 0.5.0 || 0.5.2 || 0.5.3 || 0.6.2 || 0.6.4'
+  - '@harlan-zw/nuxt-dx@0.1.3 || 0.3.0 || 0.3.1'
+  - '@harlan-zw/nuxt-github-sponsors@0.1.2 || 0.2.0 || 0.2.1 || 0.2.2'
+  - '@harlan-zw/nuxt-sentry@0.1.7 || 0.3.0 || 0.3.2 || 0.3.3 || 0.3.4'
+  - '@harlan-zw/nuxt-wide-events@0.1.0 || 0.2.0 || 0.2.2'
   - nuxt@4.6.0 || 4.7.0 || 5.0.0-alpha.0
   - '@nuxt/kit@4.6.0 || 4.7.0 || 5.0.0-alpha.0'
   - '@nuxt/schema@4.6.0 || 4.7.0 || 5.0.0-alpha.0'
@@ -32,8 +32,8 @@ minimumReleaseAgeExclude:
   - '@iconify-json/simple-icons@1.2.91'
   - eslint-plugin-harlanzw@0.20.0
   - '@nuxtjs/seo@6.0.1'
-  - '@nuxtjs/robots@7.0.2 || 7.1.0'
-  - '@nuxtjs/sitemap@9.1.0'
+  - '@nuxtjs/robots@7.0.2 || 7.1.0 || 7.3.1'
+  - '@nuxtjs/sitemap@9.1.0 || 9.4.1'
   - nuxt-og-image@7.0.3
   - nuxt-schema-org@7.0.1
   - nuxt-seo-utils@9.0.0
@@ -42,7 +42,7 @@ minimumReleaseAgeExclude:
   - nuxt-site-config-kit@5.0.3 || 5.0.4
   - site-config-stack@5.0.3 || 5.0.4
   - nuxt-ai-ready@3.5.0
-  - nuxt-skew-protection@2.0.2 || 2.0.6 || 2.0.7
+  - nuxt-skew-protection@2.0.2 || 2.0.6 || 2.0.7 || 2.1.1
   - nuxtseo-shared@6.0.2
   - nuxtseo-layer-devtools@6.0.2
   - nuxtseo-devtools-host@1.0.2
@@ -114,7 +114,8 @@ packages:
   - tools/typecheck
 
 overrides:
-  '@nuxtjs/robots': 7.1.0
+  '@nuxtjs/robots': 7.3.1
+  '@nuxtjs/sitemap': 9.4.1
   '@rollup/plugin-terser>serialize-javascript': ^7.1.3
   '@takumi-rs/core': 2.15.2
   '@takumi-rs/helpers': 2.15.2
@@ -162,7 +163,7 @@ overrides:
   nuxt-ai-ready: 3.7.0
   nuxt-og-image: 7.2.1
   nuxt-site-config: 5.0.4
-  nuxt-skew-protection: 2.0.7
+  nuxt-skew-protection: 2.1.1
   oxc-parser: 0.140.0
   sharp: ^0.35.4
   tar: ^7.5.21
@@ -173,20 +174,10 @@ overrides:
   vue-tsc@3.3.14>@vue/language-core: 3.3.11
 
 patchedDependencies:
-  '@harlan-zw/nuxt-checkin@0.4.2': patches/@harlan-zw__nuxt-checkin@0.4.2.patch
-  '@harlan-zw/nuxt-cloudflare@0.6.3': patches/@harlan-zw__nuxt-cloudflare@0.6.3.patch
-  '@harlan-zw/nuxt-dx@0.3.0': patches/@harlan-zw__nuxt-dx@0.3.0.patch
-  '@harlan-zw/nuxt-github-sponsors@0.2.1': patches/@harlan-zw__nuxt-github-sponsors@0.2.1.patch
-  '@harlan-zw/nuxt-sentry@0.3.3': patches/@harlan-zw__nuxt-sentry@0.3.3.patch
-  '@harlan-zw/nuxt-wide-events@0.2.0': patches/@harlan-zw__nuxt-wide-events@0.2.0.patch
   '@nuxtjs/mdc@0.23.5': patches/@nuxtjs__mdc@0.23.5.patch
-  # Backport nuxt-modules/robots#411 and nuxt-modules/sitemap#783 until release.
-  '@nuxtjs/robots@7.1.0': patches/@nuxtjs__robots@7.1.0.patch
-  '@nuxtjs/sitemap@9.1.0': patches/@nuxtjs__sitemap@9.1.0.patch
-  '@nuxtjs/sitemap@9.4.0': patches/@nuxtjs__sitemap@9.4.0.patch
   '@vueuse/core@14.4.0': patches/@vueuse__core@14.4.0.patch
 
-  # Temporary Nuxt 5 prerelease support until harlan-nuxt ships.
+  # Backport harlan-zw/nuxt-ai-ready#299 until release.
   nuxt-ai-ready@3.7.0: patches/nuxt-ai-ready@3.7.0.patch
 
 allowBuilds:
@@ -207,12 +198,12 @@ catalog:
   '@babel/parser': ^8.1.5
   '@babel/types': ^8.1.5
   '@cloudflare/workers-types': ^5.20261205.1
-  '@harlan-zw/nuxt-checkin': 0.4.2
-  '@harlan-zw/nuxt-cloudflare': 0.6.3
-  '@harlan-zw/nuxt-dx': 0.3.0
-  '@harlan-zw/nuxt-github-sponsors': 0.2.1
-  '@harlan-zw/nuxt-sentry': 0.3.3
-  '@harlan-zw/nuxt-wide-events': 0.2.0
+  '@harlan-zw/nuxt-checkin': 0.4.3
+  '@harlan-zw/nuxt-cloudflare': 0.6.4
+  '@harlan-zw/nuxt-dx': 0.3.1
+  '@harlan-zw/nuxt-github-sponsors': 0.2.2
+  '@harlan-zw/nuxt-sentry': 0.3.4
+  '@harlan-zw/nuxt-wide-events': 0.2.2
   '@iconify-json/carbon': ^1.2.30
   '@iconify-json/heroicons': ^1.2.3
   '@iconify-json/logos': ^1.2.21
