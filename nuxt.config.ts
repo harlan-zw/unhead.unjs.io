@@ -626,5 +626,3 @@ export default defineNuxtConfig({
   },
 
 })
-
-// Exercise the pull request HTML check without changing the rendered site.
