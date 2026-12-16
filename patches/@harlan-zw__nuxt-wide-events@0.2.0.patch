@@ -38,3 +38,11 @@ index 1ac0682c37621d5914b20797ea6735f03f7bd1d0..54823989109daf8c37e94eeaa01ffcd0
          return null;
        const displayFile = normalize(relative(rootDir, file));
        const result = transformWideEventSource(source, displayFile, fields);
+diff --git a/dist/module.mjs b/dist/module.mjs
+--- a/dist/module.mjs
++++ b/dist/module.mjs
+@@ -78,3 +78,3 @@
+     compatibility: {
+-      nuxt: "^4.6.0 || ^5.0.0"
++      nuxt: "^4.6.0 || ^5.0.0-0"
+     }
