@@ -16,6 +16,8 @@ const LastFileCommitSchema = z.object({
   url: z.string(),
 }).nullable()
 
+export type LastFileCommit = z.infer<typeof LastFileCommitSchema>
+
 export default defineEventHandler(async (e) => {
   const { octokit, repo, owner } = initOctokitRequestHandler(e)
   const fileQuery = getQuery(e).file

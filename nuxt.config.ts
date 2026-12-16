@@ -271,10 +271,6 @@ export default defineNuxtConfig({
     ],
   },
 
-  future: {
-    compatibilityVersion: 5,
-  },
-
   // Nuxt Content reads event.$fetch from the legacy event in server-side queries.
   nitroLegacy: true,
 
@@ -519,31 +515,31 @@ export default defineNuxtConfig({
     '/api/debug/**': { prerender: false, cache: false },
     '/tools/og-image-generator': { prerender: false },
     '/releases/v3': {
-      redirect: { to: '/docs/releases/v3', statusCode: 301 },
+      redirect: { to: '/docs/releases/v3', status: 301 },
     },
     '/api/core/hooks': {
-      redirect: { to: '/guides/hooks', statusCode: 301 },
+      redirect: { to: '/guides/hooks', status: 301 },
     },
     '/plugins/plugins/infer-seo-meta-tags': {
-      redirect: { to: '/docs/typescript/head/guides/plugins/infer-seo-meta-tags', statusCode: 301 },
+      redirect: { to: '/docs/typescript/head/guides/plugins/infer-seo-meta-tags', status: 301 },
     },
     '/usage/guides/template-params': {
-      redirect: { to: '/docs/typescript/head/guides/plugins/template-params', statusCode: 301 },
+      redirect: { to: '/docs/typescript/head/guides/plugins/template-params', status: 301 },
     },
     '/schema-org/recipes/blog': {
-      redirect: { to: '/docs/schema-org/guides/recipes/blog', statusCode: 301 },
+      redirect: { to: '/docs/schema-org/guides/recipes/blog', status: 301 },
     },
     '/schema-org/recipes/breadcrumbs': {
-      redirect: { to: '/docs/schema-org/guides/recipes/breadcrumbs', statusCode: 301 },
+      redirect: { to: '/docs/schema-org/guides/recipes/breadcrumbs', status: 301 },
     },
     '/schema-org/recipes/e-commerce': {
-      redirect: { to: '/docs/schema-org/guides/recipes/e-commerce', statusCode: 301 },
+      redirect: { to: '/docs/schema-org/guides/recipes/e-commerce', status: 301 },
     },
     '/schema-org/recipes/identity': {
-      redirect: { to: '/docs/schema-org/guides/recipes/identity', statusCode: 301 },
+      redirect: { to: '/docs/schema-org/guides/recipes/identity', status: 301 },
     },
     '/schema-org/recipes/site-search': {
-      redirect: { to: '/docs/schema-org/guides/recipes/site-search', statusCode: 301 },
+      redirect: { to: '/docs/schema-org/guides/recipes/site-search', status: 301 },
     },
   },
 

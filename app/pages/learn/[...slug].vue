@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import type { LastFileCommit } from '~~/server/api/github/[repo]/last-file-commit.get'
+
 definePageMeta({
   layout: 'learn',
 })
@@ -100,7 +102,9 @@ const editLink = computed(() => `https://github.com/harlan-zw/unhead.unjs.io/edi
 const { data: lastCommit } = await useAsyncData(`learn-commit-${route.path}`, () => {
   if (!filePath.value || isBot.value)
     return null
-  return $fetch(`/api/github/harlan-zw@unhead.unjs.io/last-file-commit?file=content/learn/${filePath.value}`)
+  return $fetch<LastFileCommit>('/api/github/harlan-zw@unhead.unjs.io/last-file-commit', {
+    query: { file: `content/learn/${filePath.value}` },
+  })
     .catch((error) => {
       console.warn('[learn] Failed to load commit metadata', error)
       return null

@@ -94,6 +94,8 @@
     "ufo": "catalog:",
     "unstorage": "catalog:",
     "vitest": "catalog:",
+    "vue": "catalog:",
+    "vue-router": "catalog:",
     "vue-tsc": "catalog:",
     "wrangler": "catalog:",
     "yaml": "catalog:",
