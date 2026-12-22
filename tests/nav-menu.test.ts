@@ -1,5 +1,33 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { computed, ref, watch } from 'vue'
+import { useNavMenu } from '../app/composables/navMenu'
 import { getDocPath, getHomepageDocPath } from '../utils/urls'
+
+describe('streaming SSR navigation', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it.each([
+    ['/docs/react', 'react'],
+    ['/docs/vue', 'vue'],
+    ['/docs/svelte', 'svelte'],
+    ['/docs/solid-js', 'solid-js'],
+    ['/docs/angular', 'typescript'],
+    ['/docs/nuxt', 'typescript'],
+    ['/docs/v2/react', 'react'],
+    ['/docs', 'typescript'],
+  ])('opens the available v3 guide from %s', (prefix, framework) => {
+    vi.stubGlobal('computed', computed)
+    vi.stubGlobal('watch', watch)
+    vi.stubGlobal('useRoute', () => ({ path: `${prefix}/head/guides/get-started/installation` }))
+    vi.stubGlobal('useState', (_key: string, init: () => string | undefined) => ref(init()))
+
+    const { megaMenuItems } = useNavMenu()
+    const link = megaMenuItems.value.flatMap(menu => menu.categories)
+      .flatMap(category => category.items)
+      .find(item => item.label === 'Streaming SSR')
+    expect(link?.to).toBe(`/docs/${framework}/head/guides/core-concepts/streaming`)
+  })
+})
 
 describe('getDocPath', () => {
   it('links shared docs through their framework-neutral canonical path', () => {
