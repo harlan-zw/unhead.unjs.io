@@ -1,4 +1,5 @@
 import { getDocPath } from '~~/utils/urls'
+import { useFrameworkSelector } from '~/composables/frameworkSelector'
 import { useVersionSelector } from '~/composables/versionSelector'
 
 export interface NavMenuLink {
@@ -27,6 +28,19 @@ export interface NavMenuItem {
 
 export function useNavMenu() {
   const { selectedVersion } = useVersionSelector()
+  const { selectedFramework } = useFrameworkSelector()
+
+  function streamingPath() {
+    const { slug } = selectedFramework.value
+    // Streaming is documented in v3 only. Angular and Nuxt have no dedicated guide.
+    return getDocPath('/head/guides/core-concepts/streaming', {
+      _tag: 'framework',
+      framework: slug === 'angular' || slug === 'nuxt'
+        ? 'typescript'
+        : slug,
+      version: 'v3',
+    })
+  }
 
   function docPath(path: string) {
     return getDocPath(path, {
@@ -115,11 +129,10 @@ export function useNavMenu() {
               icon: 'i-heroicons-document-text',
               to: docPath('/head/guides/core-concepts/titles'),
             },
-            // Streaming is documented in v3 only.
             {
               label: 'Streaming SSR',
               icon: 'i-heroicons-bolt',
-              to: getDocPath('/head/guides/core-concepts/streaming', { _tag: 'framework', framework: 'typescript', version: 'v3' }),
+              to: streamingPath(),
             },
             {
               label: 'DOM Events',
