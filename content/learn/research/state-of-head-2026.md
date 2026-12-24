@@ -164,7 +164,7 @@ The sections above each describe a symptom. But these causes don't act alone - t
 
 3. **First-flush head loss.** Streaming frameworks flush `<head>`{lang="html"} for fast TTFB. Late-arriving data, JSON-LD, canonicals, OG tags, [gets dropped](#what-streaming-drops). SvelteKit (17.2% missing title) and Solid Start are most affected.
 
-4. **CMS and plugin gaps.** The framework is fine, but the CMS doesn't populate all fields. This drives the [description problem](#the-description-problem), the [OG image gap](#the-social-sharing-gap), and many [duplicate tag conflicts](#duplicate--conflicting-tags) from competing plugins.
+4. **CMS and plugin gaps.** The framework is fine, but the CMS doesn't populate all fields. This drives the [description problem](#the-description-problem), the [OG image gap](#the-social-sharing-gap), and many [duplicate tag conflicts](#duplicate-conflicting-tags) from competing plugins.
 
 A site running a streaming framework with a CMS that doesn't populate descriptions, a GTM container injecting tracking pixels, and multiple plugins setting canonicals hits all four at once.
 
