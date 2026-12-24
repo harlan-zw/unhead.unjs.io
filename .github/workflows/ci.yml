@@ -88,7 +88,7 @@ jobs:
       # Validate the Pages Worker bundle and boot it in workerd at the Pages
       # compatibility date so missing Node builtins (such as `node:fs`) and
       # startup faults fail on the pull request instead of during deploy.
-      - name: Verify Pages Worker startup and bundle
+      - name: Verify Pages Worker bundle, startup and share images
         run: |
           cat > "$RUNNER_TEMP/pages-check.json" <<EOF
           {
@@ -105,7 +105,7 @@ jobs:
           }
           EOF
           pnpm exec wrangler deploy --config "$RUNNER_TEMP/pages-check.json" --dry-run
-          pnpm exec vitest run --config vitest.e2e.config.ts tests/pages-worker-runtime.e2e.test.ts -t "answers the skew protection health check"
+          pnpm test:e2e:pages
 
       - name: Start local Pages preview
         id: preview
