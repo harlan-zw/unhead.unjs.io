@@ -22,7 +22,9 @@ const day = 24 * 60 * minute
 const FRESH_MAX_AGE_SECONDS = day
 const STALE_MAX_AGE_SECONDS = day
 const STORED_CACHE_CONTROL = `public, max-age=${FRESH_MAX_AGE_SECONDS + STALE_MAX_AGE_SECONDS}`
-const MAX_REQUEST_BODY_BYTES = 64 * 1024
+// Matches Nuxt Content's MAX_QUERY_BODY_BYTES (100_000 * 6 + 16).
+const MAX_REQUEST_BODY_BYTES = 100_000 * 6 + 16
+const MAX_CACHEABLE_REQUEST_BODY_BYTES = 64 * 1024
 const MAX_CACHED_RESULT_BYTES = 1024 * 1024
 const MAX_CONCURRENT_FILLS = 100
 
@@ -56,6 +58,11 @@ type ContentQueryEligibility
   = | { tag: 'eligible', callerChecksum: string | undefined, sql: string }
     | { tag: 'ineligible' }
     | { tag: 'invalid-body' }
+    | { tag: 'payload-too-large' }
+
+type BoundedRequestBodyResult
+  = | { tag: 'ok', text: string, byteLength: number }
+    | { tag: 'too-large' }
 
 export interface ContentQueryCacheHandlerOptions {
   /** Only these collections can use the query cache. */
@@ -91,6 +98,8 @@ export function createCachedContentQueryHandler(handlerOptions: ContentQueryCach
       return buildErrorResponse(405, 'Method Not Allowed', { allow: 'POST' })
 
     const eligibility = await parseContentQueryEligibility(event)
+    if (eligibility.tag === 'payload-too-large')
+      return buildErrorResponse(413, 'Payload Too Large', undefined, 'Request body too large.')
     if (eligibility.tag === 'invalid-body')
       return buildErrorResponse(400, 'Bad Request', undefined, 'Invalid query: Request body must be a JSON object.')
 
@@ -172,24 +181,82 @@ export function createContentQueryCacheKey(identity: ContentQueryCacheIdentity):
   return new Request(url, { method: 'GET' })
 }
 
-async function parseContentQueryEligibility(event: H3Event): Promise<ContentQueryEligibility> {
-  const body = await event.req.clone().text()
-  if (byteLength(body) > MAX_REQUEST_BODY_BYTES)
-    return { tag: 'ineligible' }
+async function readBoundedRequestBody(event: H3Event, maxBytes: number): Promise<BoundedRequestBodyResult> {
+  const declaredLength = Number(event.req.headers.get('content-length') || '')
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    await cancelRequestBody(event)
+    return { tag: 'too-large' }
+  }
 
-  if (!body.trim())
+  const cloned = event.req.clone()
+  if (!cloned.body)
+    return { tag: 'ok', text: '', byteLength: 0 }
+
+  const reader = cloned.body.getReader()
+  const decoder = new TextDecoder()
+  let size = 0
+  let text = ''
+  let exceeded = false
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done)
+        break
+      size += value.byteLength
+      if (size > maxBytes) {
+        exceeded = true
+        return { tag: 'too-large' }
+      }
+      text += decoder.decode(value, { stream: true })
+    }
+    return { tag: 'ok', text: text + decoder.decode(), byteLength: size }
+  }
+  finally {
+    if (exceeded) {
+      // Request.clone() tees the body stream; cancel both branches together or
+      // awaiting one branch deadlocks waiting for the other.
+      await Promise.allSettled([
+        reader.cancel(),
+        cancelRequestBody(event),
+      ])
+    }
+    reader.releaseLock()
+  }
+}
+
+async function cancelRequestBody(event: H3Event): Promise<void> {
+  await event.req.body?.cancel().catch(() => {
+    // Cancellation can race with an already closed or locked request body.
+  })
+}
+
+async function parseContentQueryEligibility(event: H3Event): Promise<ContentQueryEligibility> {
+  const body = await readBoundedRequestBody(event, MAX_REQUEST_BODY_BYTES)
+  if (body.tag === 'too-large')
+    return { tag: 'payload-too-large' }
+
+  if (!body.text.trim()) {
+    await cancelRequestBody(event)
     return { tag: 'invalid-body' }
+  }
 
   let parsed: unknown
   try {
-    parsed = JSON.parse(body)
+    parsed = JSON.parse(body.text)
   }
   catch {
+    await cancelRequestBody(event)
     return { tag: 'invalid-body' }
   }
 
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    await cancelRequestBody(event)
     return { tag: 'invalid-body' }
+  }
+
+  if (body.byteLength > MAX_CACHEABLE_REQUEST_BODY_BYTES)
+    return { tag: 'ineligible' }
 
   const record = parsed as Record<string, unknown>
   const keys = Object.keys(record)
