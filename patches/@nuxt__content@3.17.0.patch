@@ -1,0 +1,49 @@
+diff --git a/dist/runtime/internal/database.server.js b/dist/runtime/internal/database.server.js
+index bc2bf9d..6a87b24 100644
+--- a/dist/runtime/internal/database.server.js
++++ b/dist/runtime/internal/database.server.js
+@@ -7,32 +7,25 @@ import { tables, checksums, checksumsStructure } from "#content/manifest";
+ import localAdapter from "#content/local-adapter";
+ import { serverFetchContent } from "#content/server-fetch";
+ let db;
+-let _adapterPromise;
+-let _databasePromise;
+-function getAdapter() {
+-  if (!_adapterPromise) {
+-    _adapterPromise = import("#content/adapter").then((m) => m.default || m);
++let _adapter;
++async function getAdapter() {
++  if (!_adapter) {
++    const mod = await import("#content/adapter");
++    _adapter = mod.default || mod;
+   }
+-  return _adapterPromise;
++  return _adapter;
+ }
+ async function getDatabase(config) {
+   if (db) {
+     return db;
+   }
+-  if (!_databasePromise) {
+-    _databasePromise = (async () => {
+-      const { database, localDatabase } = config;
+-      if (import.meta.dev || ["nitro-prerender", "nitro-dev"].includes(import.meta.preset)) {
+-        return localAdapter(refineDatabaseConfig(localDatabase));
+-      }
+-      const adapter = await getAdapter();
+-      return adapter(refineDatabaseConfig(database));
+-    })().catch((error) => {
+-      _databasePromise = void 0;
+-      throw error;
+-    });
++  const { database, localDatabase } = config;
++  if (import.meta.dev || ["nitro-prerender", "nitro-dev"].includes(import.meta.preset)) {
++    db = await localAdapter(refineDatabaseConfig(localDatabase));
++    return db;
+   }
+-  db = await _databasePromise;
++  const adapter = await getAdapter();
++  db = await adapter(refineDatabaseConfig(database));
+   return db;
+ }
+ export default async function loadDatabaseAdapter(config) {

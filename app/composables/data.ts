@@ -343,7 +343,7 @@ export function useDocsNav(all: boolean = false) {
               }
             }),
             // sort by stem
-          ].toSorted((a, b) => {
+          ].sort((a, b) => {
             const aIsFramework = a.icon ? 1 : 0
             const bIsFramework = b.icon ? 1 : 0
             if (aIsFramework !== bIsFramework)
@@ -362,7 +362,7 @@ export function useDocsNav(all: boolean = false) {
       .filter(n =>
         n.path?.startsWith(`${versionPrefix}/releases`) || n.path?.startsWith(`${versionPrefix}/migration-guide`),
       )
-      .toSorted((a, b) => {
+      .sort((a, b) => {
         // releases before migration-guide
         const aIsReleases = a.path?.includes('/releases')
           ? 0

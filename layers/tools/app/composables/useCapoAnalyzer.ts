@@ -252,7 +252,7 @@ function computeScore(tags: AnalyzedTag[]): number {
   if (tags.length <= 1)
     return 100
 
-  const optimal = tags.toSorted((a, b) => a.weight - b.weight)
+  const optimal = [...tags].sort((a, b) => a.weight - b.weight)
   const optimalPosition = new Map(optimal.map((tag, idx) => [tag, idx]))
   let inversions = 0
   const total = tags.length * (tags.length - 1) / 2
@@ -270,7 +270,7 @@ function computeScore(tags: AnalyzedTag[]): number {
 
 function findIssues(tags: AnalyzedTag[]): Issue[] {
   const issues: Issue[] = []
-  const optimal = tags.toSorted((a, b) => a.weight - b.weight)
+  const optimal = [...tags].sort((a, b) => a.weight - b.weight)
 
   for (let i = 0; i < tags.length; i++) {
     const tag = tags[i]
@@ -290,7 +290,7 @@ function findIssues(tags: AnalyzedTag[]): Issue[] {
     }
   }
 
-  return issues.toSorted((a, b) => b.delta - a.delta)
+  return issues.sort((a, b) => b.delta - a.delta)
 }
 
 // Estimate FCP impact based on benchmark research data
@@ -323,7 +323,7 @@ function serializeAttributes(attributes: Record<string, string>): string {
 }
 
 export function generateUseHeadCode(tags: AnalyzedTag[], framework: string): string {
-  const sorted = tags.toSorted((a, b) => a.weight - b.weight)
+  const sorted = [...tags].sort((a, b) => a.weight - b.weight)
   const importName = FRAMEWORK_IMPORTS[framework] || 'unhead'
 
   const meta: string[] = []
@@ -391,7 +391,7 @@ export function useCapoAnalyzer() {
 
   const parsedTags = computed(() => parseHeadTags(input.value))
   const analyzedTags = computed(() => parsedTags.value.map(classifyTag))
-  const optimalTags = computed(() => analyzedTags.value.toSorted((a, b) => a.weight - b.weight))
+  const optimalTags = computed(() => [...analyzedTags.value].sort((a, b) => a.weight - b.weight))
   const score = computed(() => computeScore(analyzedTags.value))
   const issues = computed(() => findIssues(analyzedTags.value))
   const fcpImpact = computed(() => estimateFCPImpact(score.value))
