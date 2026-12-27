@@ -41,6 +41,59 @@ function createQueryEvent(options: {
   return mockEvent(new URL(path, 'http://unhead.unjs.io'), { method, headers: requestHeaders, body: requestBody })
 }
 
+function createStreamingQueryEvent(options: {
+  path?: string
+  chunkSize: number
+  chunkCount: number
+  headers?: Record<string, string>
+}) {
+  const {
+    path = `${QUERY_ROUTE}?v=${CHECKSUM}`,
+    chunkSize,
+    chunkCount,
+    headers = {},
+  } = options
+
+  let pulls = 0
+  let cancelled = false
+  const chunk = new Uint8Array(chunkSize).fill(0x20)
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (pulls >= chunkCount) {
+        controller.close()
+        return
+      }
+      pulls += 1
+      controller.enqueue(chunk)
+    },
+    cancel() {
+      cancelled = true
+    },
+  })
+
+  const requestHeaders = new Headers({
+    'host': 'unhead.unjs.io',
+    'content-type': 'application/json',
+    ...headers,
+  })
+  const request = new Request(new URL(path, 'http://unhead.unjs.io'), {
+    method: 'POST',
+    headers: requestHeaders,
+    body: stream,
+    duplex: 'half',
+  } as RequestInit)
+
+  return {
+    event: mockEvent(request),
+    get pulls() {
+      return pulls
+    },
+    get cancelled() {
+      return cancelled
+    },
+  }
+}
+
 function mockCache(): { entries: Map<string, Response>, cache: ContentQueryCacheAdapter & { match: ReturnType<typeof vi.fn>, put: ReturnType<typeof vi.fn> } } {
   const entries = new Map<string, Response>()
   const keyFor = (request: RequestInfo | URL) => request instanceof Request
@@ -349,6 +402,14 @@ describe('content query cache', () => {
     ['a JSON null body', 'null'],
     ['a JSON array body', '[]'],
     ['a JSON primitive body', '"SELECT 1"'],
+    [
+      'an over-cache-cutoff JSON null body',
+      `${' '.repeat(64 * 1024)}null`,
+    ],
+    [
+      'an over-cache-cutoff invalid JSON body',
+      'x'.repeat(64 * 1024 + 1),
+    ],
   ])('rejects POST with %s as 400 Bad Request before delegating to Nuxt Content', async (_label, body) => {
     const isCollectionReady = vi.fn(async () => true)
     const { cache, handler, options } = createHarness({ isCollectionReady })
@@ -357,6 +418,72 @@ describe('content query cache', () => {
     expect(response.status).toBe(400)
     expect(isCollectionReady).not.toHaveBeenCalled()
     expect(options.original).not.toHaveBeenCalled()
+    expect(cache.put).not.toHaveBeenCalled()
+  })
+
+  it('rejects over-cache-cutoff JSON null bodies on uncached collections as 400 Bad Request', async () => {
+    const isCollectionReady = vi.fn(async () => true)
+    const { cache, handler, options } = createHarness({ isCollectionReady })
+
+    const response = await handler(createQueryEvent({
+      path: `/__nuxt_content/learn/query?v=${CHECKSUM}`,
+      body: `${' '.repeat(64 * 1024)}null`,
+    }))
+    expect(response.status).toBe(400)
+    expect(isCollectionReady).not.toHaveBeenCalled()
+    expect(options.original).not.toHaveBeenCalled()
+    expect(cache.put).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a cacheable collection', `${QUERY_ROUTE}?v=${CHECKSUM}`],
+    ['an uncached collection', `/__nuxt_content/learn/query?v=${CHECKSUM}`],
+  ])('rejects POST with Content-Length over the body limit on %s with 413 without reading the stream', async (_label, path) => {
+    const isCollectionReady = vi.fn(async () => true)
+    const { cache, handler, options } = createHarness({ isCollectionReady })
+    const streamed = createStreamingQueryEvent({
+      path,
+      chunkSize: 64 * 1024,
+      chunkCount: 20,
+      headers: {
+        'content-length': String(700_000),
+      },
+    })
+
+    const response = await handler(streamed.event)
+    expect(response.status).toBe(413)
+    expect(streamed.pulls).toBe(0)
+    expect(isCollectionReady).not.toHaveBeenCalled()
+    expect(options.original).not.toHaveBeenCalled()
+    expect(cache.match).not.toHaveBeenCalled()
+    expect(cache.put).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [
+      'missing Content-Length',
+      {},
+    ],
+    [
+      'spoofed small Content-Length',
+      { 'content-length': '10' },
+    ],
+  ])('stops streaming and returns 413 when a chunked body exceeds the limit (%s)', async (_label, headers) => {
+    const isCollectionReady = vi.fn(async () => true)
+    const { cache, handler, options } = createHarness({ isCollectionReady })
+    const streamed = createStreamingQueryEvent({
+      chunkSize: 64 * 1024,
+      chunkCount: 20,
+      headers,
+    })
+
+    const response = await handler(streamed.event)
+    expect(response.status).toBe(413)
+    expect(streamed.pulls).toBeLessThan(20)
+    expect(streamed.cancelled).toBe(true)
+    expect(isCollectionReady).not.toHaveBeenCalled()
+    expect(options.original).not.toHaveBeenCalled()
+    expect(cache.match).not.toHaveBeenCalled()
     expect(cache.put).not.toHaveBeenCalled()
   })
 
