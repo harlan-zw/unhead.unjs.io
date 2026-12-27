@@ -53,6 +53,8 @@ export default defineNuxtConfig({
   },
 
   nuxtSentry: {
+    // Report only from deploy builds that set SENTRY_RELEASE, not PR CI builds with GITHUB_SHA.
+    enabled: Boolean(process.env.SENTRY_RELEASE?.trim()),
     dsn: 'https://f3ae6ad9827cb10d4527a1a47d3fc4de@o4510507748163584.ingest.us.sentry.io/4511887362686976',
     project: 'unhead',
     // Stale docs URLs throw an expected fatal 404 from useCurrentDocPage, so

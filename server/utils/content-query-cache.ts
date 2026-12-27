@@ -55,6 +55,7 @@ interface FillOutcome {
 type ContentQueryEligibility
   = | { tag: 'eligible', callerChecksum: string | undefined, sql: string }
     | { tag: 'ineligible' }
+    | { tag: 'invalid-body' }
 
 export interface ContentQueryCacheHandlerOptions {
   /** Only these collections can use the query cache. */
@@ -84,6 +85,15 @@ export function createCachedContentQueryHandler(handlerOptions: ContentQueryCach
   const now = options.now ?? Date.now
 
   return defineEventHandler(async (event) => {
+    // Nuxt Content registers query routes without a method filter; reject non-POST
+    // probes before readBody(event) returns undefined and throws a 500.
+    if (event.req.method !== 'POST')
+      return buildErrorResponse(405, 'Method Not Allowed', { allow: 'POST' })
+
+    const eligibility = await parseContentQueryEligibility(event)
+    if (eligibility.tag === 'invalid-body')
+      return buildErrorResponse(400, 'Bad Request', undefined, 'Invalid query: Request body must be a JSON object.')
+
     // Development runs against a local database with changing content, so the
     // query cache stays out of the path entirely.
     if (isDevRuntime())
@@ -95,7 +105,6 @@ export function createCachedContentQueryHandler(handlerOptions: ContentQueryCach
     if (!options.cacheCollections.includes(collection))
       return serveGatedUncached(event, collection, checksum, options)
 
-    const eligibility = await parseContentQueryEligibility(event)
     if (eligibility.tag === 'ineligible')
       return serveGatedUncached(event, collection, checksum, options)
 
@@ -164,23 +173,23 @@ export function createContentQueryCacheKey(identity: ContentQueryCacheIdentity):
 }
 
 async function parseContentQueryEligibility(event: H3Event): Promise<ContentQueryEligibility> {
-  if (event.req.method !== 'POST')
-    return { tag: 'ineligible' }
-
   const body = await event.req.clone().text()
   if (byteLength(body) > MAX_REQUEST_BODY_BYTES)
     return { tag: 'ineligible' }
+
+  if (!body.trim())
+    return { tag: 'invalid-body' }
 
   let parsed: unknown
   try {
     parsed = JSON.parse(body)
   }
   catch {
-    return { tag: 'ineligible' }
+    return { tag: 'invalid-body' }
   }
 
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
-    return { tag: 'ineligible' }
+    return { tag: 'invalid-body' }
 
   const record = parsed as Record<string, unknown>
   const keys = Object.keys(record)
@@ -347,6 +356,22 @@ function buildJsonResponse(body: string, status: 'BYPASS' | 'MISS'): Response {
   headers.set(CACHE_STATUS_HEADER, status)
 
   return new Response(body, { status: 200, headers })
+}
+
+function buildErrorResponse(
+  status: number,
+  statusMessage: string,
+  extraHeaders?: Record<string, string>,
+  message?: string,
+): Response {
+  const headers = new Headers({ 'content-type': 'application/json', ...extraHeaders })
+  const payload: Record<string, unknown> = { statusCode: status, statusMessage }
+  if (message)
+    payload.message = message
+  return new Response(
+    JSON.stringify(payload),
+    { status, statusText: statusMessage, headers },
+  )
 }
 
 function getCacheAgeSeconds(cached: Response, now: () => number): number {

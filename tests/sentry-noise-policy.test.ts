@@ -2,7 +2,7 @@ import type { ModuleOptions } from '@harlan-zw/nuxt-sentry'
 import type { ErrorReport, ErrorReportHint, ReportPolicy, ReportScope } from '@harlan-zw/nuxt-sentry/server'
 import { createBeforeSend } from '@harlan-zw/nuxt-sentry/server'
 import { createError } from 'h3'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import nuxtConfig from '../nuxt.config'
 
 // The module resolves the site's `nuxtSentry.policy` once at build time into
@@ -154,5 +154,39 @@ describe('sentry noise policy', () => {
   it('keeps a frame from a host outside the private 172 range', () => {
     const publicReport = reportWithStackFrames(['http://172.15.5.4:3000/_nuxt/entry.js'])
     expect(clientBeforeSend(publicReport)?.exception?.values?.[0]?.value).toBe('Session verification failed')
+  })
+})
+
+describe('sentry release build gate', () => {
+  const saved = {
+    GITHUB_SHA: process.env.GITHUB_SHA,
+    SENTRY_RELEASE: process.env.SENTRY_RELEASE,
+  }
+
+  afterEach(() => {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined)
+        delete process.env[key]
+      else
+        process.env[key] = value
+    }
+    vi.resetModules()
+  })
+
+  it('disables Sentry on CI builds that only expose GITHUB_SHA without SENTRY_RELEASE', async () => {
+    process.env.GITHUB_SHA = '7001e732ad40360b2007759d8f26604e83a387a3'
+    delete process.env.SENTRY_RELEASE
+    vi.resetModules()
+
+    const { default: config } = await import('../nuxt.config')
+    expect(config.nuxtSentry?.enabled).toBe(false)
+  })
+
+  it('enables Sentry on deploy builds that set SENTRY_RELEASE', async () => {
+    process.env.SENTRY_RELEASE = '6b32b5abce4f3a2071c82872c7f3c0c45667167c'
+    vi.resetModules()
+
+    const { default: config } = await import('../nuxt.config')
+    expect(config.nuxtSentry?.enabled).toBe(true)
   })
 })

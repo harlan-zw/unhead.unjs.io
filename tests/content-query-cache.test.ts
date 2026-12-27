@@ -330,11 +330,51 @@ describe('content query cache', () => {
     expect(await recovered.text()).toBe('[{"path":"/docs/head","version":1}]')
   })
 
+  it.each(['GET', 'HEAD', 'PUT'])('rejects %s requests with 405 Method Not Allowed before touching D1 or Nuxt Content', async (method) => {
+    const isCollectionReady = vi.fn(async () => true)
+    const { cache, handler, options } = createHarness({ isCollectionReady })
+
+    const response = await handler(createQueryEvent({ method }))
+    expect(response.status).toBe(405)
+    expect(response.headers.get('allow')).toBe('POST')
+    expect(isCollectionReady).not.toHaveBeenCalled()
+    expect(options.original).not.toHaveBeenCalled()
+    expect(cache.match).not.toHaveBeenCalled()
+    expect(cache.put).not.toHaveBeenCalled()
+  })
+
   it.each([
-    {
-      name: 'a GET request',
-      request: { method: 'GET' },
-    },
+    ['an empty body', ''],
+    ['invalid JSON', 'not-json'],
+    ['a JSON null body', 'null'],
+    ['a JSON array body', '[]'],
+    ['a JSON primitive body', '"SELECT 1"'],
+  ])('rejects POST with %s as 400 Bad Request before delegating to Nuxt Content', async (_label, body) => {
+    const isCollectionReady = vi.fn(async () => true)
+    const { cache, handler, options } = createHarness({ isCollectionReady })
+
+    const response = await handler(createQueryEvent({ body }))
+    expect(response.status).toBe(400)
+    expect(isCollectionReady).not.toHaveBeenCalled()
+    expect(options.original).not.toHaveBeenCalled()
+    expect(cache.put).not.toHaveBeenCalled()
+  })
+
+  it('rejects GET on uncached collections with 405 Method Not Allowed', async () => {
+    const isCollectionReady = vi.fn(async () => true)
+    const { handler, options } = createHarness({ isCollectionReady })
+
+    const response = await handler(createQueryEvent({
+      method: 'GET',
+      path: '/__nuxt_content/learn/query',
+    }))
+    expect(response.status).toBe(405)
+    expect(response.headers.get('allow')).toBe('POST')
+    expect(isCollectionReady).not.toHaveBeenCalled()
+    expect(options.original).not.toHaveBeenCalled()
+  })
+
+  it.each([
     {
       name: 'a missing caller version',
       request: { path: QUERY_ROUTE },
@@ -354,10 +394,6 @@ describe('content query cache', () => {
       request: {
         body: JSON.stringify({ sql: SQL, version: 2 }),
       },
-    },
-    {
-      name: 'an unparseable body',
-      request: { body: 'not-json' },
     },
     {
       name: 'an oversized request body',

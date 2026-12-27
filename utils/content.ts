@@ -172,14 +172,14 @@ export function replaceImportSpecifier(
           console.warn('[docs] Keep the instance arguments in a partial code example.', result.reason)
         }
         else {
-          for (const position of result.positions.toSorted((a, b) => b.offset - a.offset))
+          for (const position of [...result.positions].sort((a, b) => b.offset - a.offset))
             node[1].code = node[1].code.slice(0, position.offset) + position.argument + node[1].code.slice(position.offset)
           let offset = 0
           rewriteCodeText(node, (text) => {
             const positions = result.positions.filter(position => position.offset >= offset && position.offset < offset + text.length)
             const start = offset
             offset += text.length
-            for (const position of positions.toSorted((a, b) => b.offset - a.offset)) {
+            for (const position of [...positions].sort((a, b) => b.offset - a.offset)) {
               const index = position.offset - start
               text = text.slice(0, index) + position.argument + text.slice(index)
             }

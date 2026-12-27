@@ -83,7 +83,7 @@ export function useFrameworkSelector(nav?: Ref<FrameworkNav | undefined> | Compu
     return items.find(f => f.slug === frameworkSlug.value) || items.find(f => f.slug === 'typescript')
   })
   const orderedFrameworks = computed(() => {
-    return items.toSorted((a, b) => {
+    return [...items].sort((a, b) => {
       // make sure selectedFramework.value is first
       if (a.slug === selectedFramework.value.slug) {
         return -1
