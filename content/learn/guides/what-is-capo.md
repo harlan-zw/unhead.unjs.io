@@ -25,7 +25,7 @@ Browsers parse `<head>`{lang="html"} top-to-bottom. Wrong order means delayed re
 The HTML parser processes `<head>`{lang="html"} sequentially:
 
 - `<meta charset>`{lang="html"} **after the title** → browser re-parses the document when it discovers a different encoding
-- **Sync** `<script>`{lang="html"} **before CSS** → blocks both rendering and stylesheet loading
+- A synchronous script pauses HTML parsing until the script finishes.
 - `<link rel="preconnect">`{lang="html"} **after the resource it helps** → arrives too late to matter
 - **Render-blocking resources before critical metadata** → delays the browser's understanding of the page
 
@@ -42,7 +42,7 @@ Bad order:
 </head>
 ```
 
-Problems: charset after title triggers re-parse, sync script blocks CSS, preconnect comes after the stylesheet that needs it.
+The script runs before the browser reaches the viewport declaration. The preconnect also comes after the stylesheet.
 
 With Capo.js ordering:
 
@@ -52,8 +52,8 @@ With Capo.js ordering:
   <meta name="viewport" content="width=device-width">
   <title>My Page</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="/style.css">
   <script src="/app.js"></script>
+  <link rel="stylesheet" href="/style.css">
 </head>
 ```
 
@@ -84,7 +84,7 @@ Unhead implements all 14 Capo.js weight levels. Lower weight = placed first in `
 
 **10-20 (content & connections):** `<title>`{lang="html"} for the browser tab, `<link rel="preconnect">`{lang="html"} to establish connections before they're needed.
 
-**30-60 (render-blocking resources):** `<script async>`{lang="html"} gets discovered early for fetching. Sync `<script>`{lang="html"} and `<link rel="stylesheet">`{lang="html"} in their optimal relative order.
+**30-60 (render-blocking resources)** include synchronous scripts (50) and stylesheets (60). Unhead places synchronous scripts before stylesheets.
 
 **70-100 (deferred & hints):** `<link rel="preload">`{lang="html"}, `<script defer>`{lang="html"}, `<link rel="prefetch">`{lang="html"}, and everything else. These don't affect initial rendering.
 
@@ -127,17 +127,7 @@ The [HTML spec](https://html.spec.whatwg.org/multipage/semantics.html#charset) r
 
 ### Sync scripts blocking CSS
 
-```html
-<!-- Bad: script blocks CSS loading -->
-<script src="/analytics.js"></script>
-<link rel="stylesheet" href="/style.css">
-
-<!-- Good -->
-<link rel="stylesheet" href="/style.css">
-<script src="/analytics.js"></script>
-```
-
-Better - make analytics async:
+Sorting a synchronous script cannot remove its parsing delay. If analytics can run independently, use `async`{lang="html"}.
 
 ```html
 <script async src="/analytics.js"></script>

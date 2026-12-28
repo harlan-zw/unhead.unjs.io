@@ -166,7 +166,7 @@ export function replaceImportSpecifier(
           : []),
       ]
       if (correctUseHeadForTypeScript && names.some(name => code.includes(name))) {
-        const result = findInstanceArguments(code, names)
+        const result = findInstanceArguments(code, names, node[1].language)
         if (result._tag === 'PartialSnippet') {
           // Documentation may intentionally contain incomplete JavaScript.
           console.warn('[docs] Keep the instance arguments in a partial code example.', result.reason)
@@ -202,14 +202,17 @@ function rewriteCodeText(node: any[], rewrite: (text: string) => string): void {
   }
 }
 
-function findInstanceArguments(code: string, names: string[]):
+function findInstanceArguments(code: string, names: string[], language?: string):
   | { _tag: 'Parsed', positions: { offset: number, argument: string }[] }
   | { _tag: 'PartialSnippet', reason: string } {
   let ast
   try {
     ast = parse(code, {
       sourceType: 'unambiguous',
-      plugins: ['typescript', 'jsx'],
+      // JSX treats TypeScript angle-bracket assertions as opening elements.
+      plugins: language === 'ts' || language === 'typescript'
+        ? ['typescript']
+        : ['typescript', 'jsx'],
     })
   }
   catch (error) {

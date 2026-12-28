@@ -26,6 +26,7 @@ describe('typeScript documentation instance arguments', () => {
   it.each([
     ['const entry = useHeadSafe({ title: input.title })', 'const entry = useHeadSafe(unheadInstance, { title: input.title })'],
     ['useSchemaOrg([defineArticle({ headline: title })])', 'useSchemaOrg(unheadInstance, [defineArticle({ headline: title })])'],
+    ['useSchemaOrg([<DefinedTerm> { name: term }])', 'useSchemaOrg(unheadInstance, [<DefinedTerm> { name: term }])'],
     ['useHead()', 'useHead(unheadInstance)'],
     ['useHeadSafe(unheadInstance, input)', 'useHeadSafe(unheadInstance, input)'],
     ['useHead(head, input)', 'useHead(head, input)'],
