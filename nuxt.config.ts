@@ -204,6 +204,8 @@ export default defineNuxtConfig({
   },
 
   experimental: {
+    // Vite shares CSS between parallel builds. Font URLs can differ between provider responses.
+    parallelBuild: false,
     checkOutdatedBuildInterval: 5 * 60 * 1000,
   },
 
